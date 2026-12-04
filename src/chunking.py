@@ -1,6 +1,9 @@
+import hashlib
+import json
 import re
+import unicodedata
 import tiktoken
-from collections import defaultdict
+from itertools import groupby
 from src.config import CHUNK_SIZE, CHUNK_OVERLAP
 
 LAW_TITLES = {
@@ -90,9 +93,9 @@ def parse_document_to_lines(pages: list[dict]) -> list[dict]:
                 current_section = "Practical Guidelines for Match Officials"
                 
         # Split text into lines
-        lines = raw_text.split("\n")
+        lines = page.get("lines", [{"text": line} for line in raw_text.split("\n")])
         for line in lines:
-            line_stripped = line.strip()
+            line_stripped = line["text"].strip()
             if not line_stripped:
                 continue
                 
@@ -104,6 +107,7 @@ def parse_document_to_lines(pages: list[dict]) -> list[dict]:
                     current_section = line_stripped
                     
             lines_metadata.append({
+                **line,
                 "text": line_stripped,
                 "page_number": page_num,
                 "law": f"Law {current_law}: {LAW_TITLES.get(current_law, '')}" if isinstance(current_law, int) else str(current_law),
@@ -112,226 +116,178 @@ def parse_document_to_lines(pages: list[dict]) -> list[dict]:
             
     return lines_metadata
 
+def normalize_excerpt(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def make_chunk(spans, law, section, strategy, text=None):
+    """Build citation metadata from the actual text contributing to this chunk."""
+    page_spans = []
+    for span in spans:
+        page = span["page_number"]
+        if page_spans and page_spans[-1]["page_number"] == page:
+            page_spans[-1]["text"] += "\n" + span["text"]
+        else:
+            page_spans.append({"page_number": page, "text": span["text"]})
+    source = json.dumps([law, section, page_spans], ensure_ascii=False, sort_keys=True)
+    return {
+        "id": "src-" + hashlib.sha256(source.encode()).hexdigest()[:20],
+        "text": text if text is not None else "\n".join(span["text"] for span in spans),
+        "law": law,
+        "section": section,
+        "spans": page_spans,
+        "strategy": strategy,
+    }
+
+
 def chunk_fixed_size(pages: list[dict]) -> list[dict]:
-    """
-    Implements Chunking Strategy A (Fixed-size sliding window on lines).
-    Chunk size = 500 tokens, overlap = 50 tokens.
-    Metadata is assigned from the middle line of the chunk.
-    """
     lines = parse_document_to_lines(pages)
-    if not lines:
-        return []
-        
     chunks = []
-    current_lines = []
-    current_tokens = 0
-    
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        line_tokens = count_tokens(line["text"] + "\n")
-        
-        if line_tokens > CHUNK_SIZE:
-            if current_lines:
-                mid_idx = len(current_lines) // 2
-                mid_line = current_lines[mid_idx]
-                chunks.append({
-                    "text": "\n".join([l["text"] for l in current_lines]),
-                    "law": mid_line["law"],
-                    "section": mid_line["section"],
-                    "page_number": mid_line["page_number"],
-                    "strategy": "fixed"
-                })
-                current_lines = []
-                current_tokens = 0
-            chunks.append({
-                "text": line["text"],
-                "law": line["law"],
-                "section": line["section"],
-                "page_number": line["page_number"],
-                "strategy": "fixed"
-            })
-            i += 1
-            continue
-            
-        if current_tokens + line_tokens <= CHUNK_SIZE:
-            current_lines.append(line)
-            current_tokens += line_tokens
-            i += 1
-        else:
-            mid_idx = len(current_lines) // 2
-            mid_line = current_lines[mid_idx]
-            chunks.append({
-                "text": "\n".join([l["text"] for l in current_lines]),
-                "law": mid_line["law"],
-                "section": mid_line["section"],
-                "page_number": mid_line["page_number"],
-                "strategy": "fixed"
-            })
-            
-            # Slide back for overlap
-            overlap_lines = []
-            overlap_tokens = 0
-            for l in reversed(current_lines):
-                l_tokens = count_tokens(l["text"] + "\n")
-                if overlap_tokens + l_tokens <= CHUNK_OVERLAP:
-                    overlap_lines.insert(0, l)
-                    overlap_tokens += l_tokens
-                else:
-                    break
-            
-            current_lines = overlap_lines
-            current_tokens = overlap_tokens
-            
-    if current_lines:
-        mid_idx = len(current_lines) // 2
-        mid_line = current_lines[mid_idx]
-        chunks.append({
-            "text": "\n".join([l["text"] for l in current_lines]),
-            "law": mid_line["law"],
-            "section": mid_line["section"],
-            "page_number": mid_line["page_number"],
-            "strategy": "fixed"
-        })
-        
-    return chunks
+    window = []
+    tokens = 0
+    def fixed_chunk(window):
+        body = [line for line, _ in window]
+        laws = " / ".join(dict.fromkeys(line["law"] for line in body))
+        sections = {line["section"] for line in body}
+        section = next(iter(sections)) if len(sections) == 1 else "Multiple sections"
+        return make_chunk(body, laws, section, "fixed")
 
-def split_section_into_subchunks(text: str, law: str, section: str, page_number: int) -> list[dict]:
-    """Splits a section text into subchunks at paragraph/sentence boundaries of max 250 tokens."""
-    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
-    if not paragraphs:
-        paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
-        
-    subchunks = []
-    current_para_group = []
-    current_tokens = 0
-    
-    for para in paragraphs:
-        para_tokens = count_tokens(para)
-        
-        if para_tokens > 250:
-            if current_para_group:
-                subchunks.append({
-                    "text": "\n\n".join(current_para_group),
-                    "law": law,
-                    "section": section,
-                    "page_number": page_number,
-                    "strategy": "semantic"
-                })
-                current_para_group = []
-                current_tokens = 0
-                
-            # Sentence split
-            sentences = re.split(r'(?<=[.!?])\s+', para)
-            current_sent_group = []
-            current_sent_tokens = 0
-            
-            for sent in sentences:
-                sent_tokens = count_tokens(sent)
-                if sent_tokens > 250:
-                    if current_sent_group:
-                        subchunks.append({
-                            "text": " ".join(current_sent_group),
-                            "law": law,
-                            "section": section,
-                            "page_number": page_number,
-                            "strategy": "semantic"
-                        })
-                        current_sent_group = []
-                        current_sent_tokens = 0
-                    subchunks.append({
-                        "text": sent,
-                        "law": law,
-                        "section": section,
-                        "page_number": page_number,
-                        "strategy": "semantic"
-                    })
-                elif current_sent_tokens + sent_tokens <= 250:
-                    current_sent_group.append(sent)
-                    current_sent_tokens += sent_tokens
-                else:
-                    subchunks.append({
-                        "text": " ".join(current_sent_group),
-                        "law": law,
-                        "section": section,
-                        "page_number": page_number,
-                        "strategy": "semantic"
-                    })
-                    current_sent_group = [sent]
-                    current_sent_tokens = sent_tokens
-            if current_sent_group:
-                subchunks.append({
-                    "text": " ".join(current_sent_group),
-                    "law": law,
-                    "section": section,
-                    "page_number": page_number,
-                    "strategy": "semantic"
-                })
-            continue
-            
-        if current_tokens + para_tokens <= 250:
-            current_para_group.append(para)
-            current_tokens += para_tokens
-        else:
-            subchunks.append({
-                "text": "\n\n".join(current_para_group),
-                "law": law,
-                "section": section,
-                "page_number": page_number,
-                "strategy": "semantic"
-            })
-            current_para_group = [para]
-            current_tokens = para_tokens
-            
-    if current_para_group:
-        subchunks.append({
-            "text": "\n\n".join(current_para_group),
-            "law": law,
-            "section": section,
-            "page_number": page_number,
-            "strategy": "semantic"
-        })
-        
-    return subchunks
-
-def chunk_by_structure(pages: list[dict]) -> list[dict]:
-    """
-    Implements Chunking Strategy B (Structure-aware semantic chunking).
-    Groups lines by Law/section, and splits long sections (>250 tokens) at paragraph boundaries.
-    """
-    lines = parse_document_to_lines(pages)
-    if not lines:
-        return []
-        
-    grouped_sections = defaultdict(list)
-    section_first_page = {}
-    ordered_keys = []
-    
     for line in lines:
-        key = (line["law"], line["section"])
-        if key not in grouped_sections:
-            ordered_keys.append(key)
-            section_first_page[key] = line["page_number"]
-        grouped_sections[key].append(line)
-        
-    chunks = []
-    for key in ordered_keys:
-        law, section = key
-        section_lines = grouped_sections[key]
-        page_num = section_first_page[key]
-        
-        section_text = "\n".join([l["text"] for l in section_lines])
-        
-        if count_tokens(section_text) <= 250:
-            chunks.append({
-                "text": section_text,
-                "law": law,
-                "section": section,
-                "page_number": page_num,
-                "strategy": "semantic"
-            })
-        else:
-            sub_chunks = split_section_into_subchunks(section_text, law, section, page_num)
-            chunks.extend(sub_chunks)
-            
+        size = count_tokens(line["text"] + "\n")
+        if window and tokens + size > CHUNK_SIZE:
+            chunks.append(fixed_chunk(window))
+            overlap = []
+            tokens = 0
+            for item, cost in reversed(window):
+                if tokens + cost > min(CHUNK_OVERLAP, CHUNK_SIZE - size):
+                    break
+                overlap.append((item, cost))
+                tokens += cost
+            window = list(reversed(overlap))
+        window.append((line, size))
+        tokens += size
+    if window:
+        chunks.append(fixed_chunk(window))
     return chunks
+
+
+def baseline_section(lines, law, section):
+    """Keep the original sentence packing and project each slice back onto PDF lines."""
+    text = "\n".join(line["text"] for line in lines)
+    offsets = []
+    offset = 0
+    for line in lines:
+        end = offset + len(line["text"])
+        offsets.append((offset, end, line["page_number"]))
+        offset = end + 1
+
+    def chunk(start, end, body):
+        spans = [
+            {"page_number": page, "text": text[max(start, left):min(end, right)]}
+            for left, right, page in offsets if left < end and start < right
+        ]
+        return make_chunk(spans, law, section, "semantic", text=body)
+
+    if count_tokens(text) <= 250:
+        yield chunk(0, len(text), text)
+        return
+
+    start = cursor = tokens = 0
+    sentences = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        left = text.index(sentence, cursor)
+        size = count_tokens(sentence)
+        if sentences and tokens + size > 250:
+            yield chunk(start, cursor, " ".join(sentences))
+            sentences = []
+            tokens = 0
+        if not sentences:
+            start = left
+        sentences.append(sentence)
+        tokens += size
+        cursor = left + len(sentence)
+    if sentences:
+        yield chunk(start, cursor, " ".join(sentences))
+
+
+def chunk_by_structure(pages: list[dict], *, baseline=False) -> list[dict]:
+    lines = parse_document_to_lines(pages)
+    splitter = baseline_section if baseline else structured_section
+    return [
+        chunk
+        for (law, section), group in groupby(lines, key=lambda line: (line["law"], line["section"]))
+        for chunk in splitter(list(group), law, section)
+    ]
+
+
+def rule_blocks(lines):
+    """Split at paragraphs and peer bullets while preserving wrapped source lines."""
+    blocks = []
+    block = []
+    for line in lines:
+        is_bullet = line["text"].startswith("•")
+        page_break = block and block[-1]["page_number"] != line["page_number"]
+        if block and (is_bullet or (line.get("paragraph") and not page_break) or
+                      (page_break and block[-1]["text"].endswith((".", ":", ";")))):
+            blocks.append(block)
+            block = []
+        block.append(line)
+    if block:
+        blocks.append(block)
+    return blocks
+
+
+def structured_section(lines, law, section):
+    section_heading = lines[:1] if lines[0]["text"] == section else []
+    body = lines[len(section_heading):]
+    if not body:
+        yield make_chunk(lines, law, section, "semantic")
+        return
+
+    def topic_groups():
+        heading = []
+        topic = []
+        for line in body:
+            if line.get("heading") and not line["text"].startswith("•"):
+                if topic:
+                    yield heading, topic
+                    topic = []
+                    heading = []
+                heading.append(line)
+            else:
+                topic.append(line)
+        if topic or heading:
+            yield heading, topic
+
+    for heading, topic in topic_groups():
+        prefix = section_heading + heading
+        current = []
+        # Remember governing lead-ins when a list is split across chunks.
+        lead = []
+        nested_lead = []
+        parent_indent = None
+        for block in rule_blocks(topic):
+            first, last = block[0], block[-1]
+            bullet = first["text"].startswith("•")
+            indent = first.get("indent")
+            if not bullet:
+                lead = block if last["text"].endswith(":") else []
+                nested_lead = []
+                parent_indent = None
+                dependencies = []
+            else:
+                if indent is None or parent_indent is None or indent <= parent_indent + 1:
+                    nested_lead = []
+                    parent_indent = indent
+                dependencies = lead + nested_lead
+                if last["text"].endswith(":"):
+                    nested_lead = block
+            addition = [line for line in dependencies if line not in current] + block
+            combined = prefix + current + addition
+            if current and count_tokens("\n".join(line["text"] for line in combined)) > 250:
+                yield make_chunk(prefix + current, law, section, "semantic")
+                current = dependencies + block
+            else:
+                current.extend(addition)
+        if current or prefix:
+            yield make_chunk(prefix + current, law, section, "semantic")

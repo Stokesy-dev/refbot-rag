@@ -1,0 +1,467 @@
+[
+  {
+    "id": "01",
+    "category": "direct",
+    "question": "What pitch dimensions are allowed in an international match?",
+    "expected": "Touchline 100–110 m and goal line 64–75 m.",
+    "evidence": [
+      {
+        "rule": "Law 1.4",
+        "page": 39,
+        "excerpts": [
+          "minimum 100 m (110 yds)",
+          "maximum 110 m (120 yds)",
+          "minimum 64 m (70 yds)",
+          "maximum 75 m (80 yds)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "02",
+    "category": "direct",
+    "question": "How few players can a team have when starting a match?",
+    "expected": "Each team needs at least seven players.",
+    "evidence": [
+      {
+        "rule": "Law 3.1",
+        "page": 51,
+        "excerpts": [
+          "has fewer than seven players"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "03",
+    "category": "direct",
+    "question": "What is the maximum number of normal substitutes allowed in an official competition?",
+    "expected": "Up to five, with the number set by the relevant governing body.",
+    "evidence": [
+      {
+        "rule": "Law 3.2",
+        "page": 51,
+        "excerpts": [
+          "up to a maximum of five"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "04",
+    "category": "exception",
+    "question": "Can players keep earrings on if they tape over them?",
+    "expected": "No. All jewellery must be removed and tape is not permitted.",
+    "evidence": [
+      {
+        "rule": "Law 4.1",
+        "page": 59,
+        "excerpts": [
+          "Using tape to cover jewellery is not permitted."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "05",
+    "category": "exception",
+    "question": "A player accidentally loses a boot and immediately scores. Does the goal count, and when must the boot be replaced?",
+    "expected": "Yes. Replace it as soon as possible, at the latest when the ball next goes out.",
+    "evidence": [
+      {
+        "rule": "Law 4.2",
+        "page": 60,
+        "excerpts": [
+          "soon as possible and no later than when the ball next goes out of play",
+          "the goal is awarded."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "06",
+    "category": "direct",
+    "question": "How long are normal halves, and when can they be shortened?",
+    "expected": "Two 45-minute halves. Reduction requires advance agreement by the referee and both teams and must comply with competition rules.",
+    "evidence": [
+      {
+        "rule": "Law 7.1",
+        "page": 83,
+        "excerpts": [
+          "two equal halves of 45 minutes",
+          "if agreed between the referee and the two teams before the start of the match and if in accordance with competition rules"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "07",
+    "category": "cross-page",
+    "question": "From a kick-off, when is the ball in play, and what if it goes directly into the opponents’ goal?",
+    "expected": "It is in play once kicked and clearly moving. A direct goal against the opponents is allowed.",
+    "evidence": [
+      {
+        "rule": "Law 8.1",
+        "page": 87,
+        "excerpts": [
+          "the ball is in play when it is kicked and clearly moves"
+        ]
+      },
+      {
+        "rule": "Law 8.1",
+        "page": 88,
+        "excerpts": [
+          "a goal may be scored directly against the opponents from the kick-off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "08",
+    "category": "fan wording",
+    "question": "The ball hits the ref and goes straight in. What's the restart?",
+    "expected": "No goal. Restart with a dropped ball.",
+    "evidence": [
+      {
+        "rule": "Law 9.1",
+        "page": 91,
+        "excerpts": [
+          "the ball goes directly into the goal",
+          "play is restarted with a dropped ball"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "09",
+    "category": "exception",
+    "question": "In a penalty shoot-out, must all eligible players kick before anyone can take a second kick?",
+    "expected": "Yes. Every eligible player takes a kick before any takes a second.",
+    "evidence": [
+      {
+        "rule": "Law 10.3",
+        "page": 96,
+        "excerpts": [
+          "all eligible players must take a kick before any player can take a second kick"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "category": "direct",
+    "question": "Do a player's hands or arms count when judging offside position?",
+    "expected": "No, including the goalkeeper's. The arm boundary is at the bottom of the armpit.",
+    "evidence": [
+      {
+        "rule": "Law 11.1",
+        "page": 99,
+        "excerpts": [
+          "The hands and arms of all players, including the goalkeepers, are not considered",
+          "arm is in line with the bottom of the armpit"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "11",
+    "category": "cross-page",
+    "question": "When a teammate plays the ball, can a player in an offside position be penalised for challenging for the ball or clearly trying to play a nearby ball and affecting an opponent?",
+    "expected": "Yes. Both are forms of interfering with an opponent when in an offside position at the teammate's play or touch.",
+    "evidence": [
+      {
+        "rule": "Law 11.2",
+        "page": 99,
+        "excerpts": [
+          "only penalised on becoming involved in active play",
+          "challenging an opponent for the ball"
+        ]
+      },
+      {
+        "rule": "Law 11.2",
+        "page": 100,
+        "excerpts": [
+          "clearly attempting to play a ball which is close when this action impacts"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "12",
+    "category": "exception",
+    "question": "Does a defender deliberately playing the ball always reset offside, including when it is a deliberate save?",
+    "expected": "Deliberate play generally removes the gaining-an-advantage basis. A deliberate save is the exception.",
+    "evidence": [
+      {
+        "rule": "Law 11.2",
+        "page": 100,
+        "excerpts": [
+          "unless it was a deliberate save by any opponent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "13",
+    "category": "exception",
+    "question": "Can you be offside straight from a throw-in, goal kick or corner?",
+    "expected": "No, provided the player receives the ball directly from one of those three restarts.",
+    "evidence": [
+      {
+        "rule": "Law 11.3",
+        "page": 101,
+        "excerpts": [
+          "There is no offside offence if a player receives the ball directly from:"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "14",
+    "category": "cross-page",
+    "question": "A defender deliberately steps off without permission. Where is the defender considered to be for offside, for how long, and what card follows?",
+    "expected": "On the goal line or touchline until the next stoppage or until the defending team has played the ball toward halfway and it is out of its penalty area. Caution the defender the next time the ball is out.",
+    "evidence": [
+      {
+        "rule": "Law 11.4",
+        "page": 101,
+        "excerpts": [
+          "considered to be on the goal line or touchline"
+        ]
+      },
+      {
+        "rule": "Law 11.4",
+        "page": 102,
+        "excerpts": [
+          "has played the ball towards the halfway line and it is outside its penalty area",
+          "the player must be cautioned when the ball is next out of play"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "15",
+    "category": "direct",
+    "question": "What card does a reckless challenge require?",
+    "expected": "A yellow card (caution).",
+    "evidence": [
+      {
+        "rule": "Law 12.1",
+        "page": 105,
+        "excerpts": [
+          "must be cautioned"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "16",
+    "category": "fan wording",
+    "question": "What happens when a keeper picks up an intentional backpass from a teammate without trying to kick it clear?",
+    "expected": "Inside their penalty area, an indirect free kick. The normal restriction applies when the goalkeeper has not clearly kicked or attempted to kick it into play.",
+    "evidence": [
+      {
+        "rule": "Law 12.2",
+        "page": 108,
+        "excerpts": [
+          "An indirect free kick is awarded if a goalkeeper, inside their penalty area",
+          "it has been deliberately kicked to the goalkeeper by a team-mate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "17",
+    "category": "fan wording",
+    "question": "Does a player's own accidental handball immediately before they score count as handball?",
+    "expected": "Yes. A player scoring immediately after their own hand/arm touch commits an offence even if the touch was accidental.",
+    "evidence": [
+      {
+        "rule": "Law 12.1",
+        "page": 106,
+        "excerpts": [
+          "immediately after the ball has touched their hand/arm, even if accidental"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "18",
+    "category": "cross-page",
+    "question": "For a defender other than the goalkeeper, what's the card for stopping a certain goal with non-deliberate handball outside their own box versus inside when a penalty is awarded?",
+    "expected": "Outside the defender's own penalty area, send off. When a penalty is awarded for the non-deliberate handball, caution.",
+    "evidence": [
+      {
+        "rule": "Law 12.3",
+        "page": 113,
+        "excerpts": [
+          "committing a non-deliberate handball offence outside their own penalty area"
+        ]
+      },
+      {
+        "rule": "Law 12.3",
+        "page": 114,
+        "excerpts": [
+          "awards a penalty kick, the offender is cautioned."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "19",
+    "category": "direct",
+    "question": "Can a player be sent off for using offensive, insulting or abusive language?",
+    "expected": "Yes. It is a sending-off offence.",
+    "evidence": [
+      {
+        "rule": "Law 12.3",
+        "page": 113,
+        "excerpts": [
+          "offences is sent off:",
+          "using offensive, insulting or abusive language and/or action(s)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "20",
+    "category": "exception",
+    "question": "A defender starts holding a striker outside the box and keeps holding inside. Free kick or penalty?",
+    "expected": "Penalty kick because the holding continues inside.",
+    "evidence": [
+      {
+        "rule": "Law 12.3",
+        "page": 110,
+        "excerpts": [
+          "holding inside the penalty area, the referee must award a penalty kick"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "21",
+    "category": "direct",
+    "question": "How far from a three-player defending wall must attackers stand?",
+    "expected": "At least 1 m until the ball is in play.",
+    "evidence": [
+      {
+        "rule": "Law 13.2",
+        "page": 122,
+        "excerpts": [
+          "players must remain at least 1 m (1 yd) from the ‘wall’ until the ball is in play."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "22",
+    "category": "cross-page",
+    "question": "What is the keeper's foot requirement at a penalty, and what happens for their first offence if they break it and save the kick?",
+    "expected": "At least part of one foot touching, in line with or behind the goal line at the kick. Retake and warn the goalkeeper on the first such offence.",
+    "evidence": [
+      {
+        "rule": "Law 14.1",
+        "page": 125,
+        "excerpts": [
+          "one foot touching, in line with, or behind, the goal line."
+        ]
+      },
+      {
+        "rule": "Law 14.2",
+        "page": 127,
+        "excerpts": [
+          "if the ball is prevented from entering the goal by the goalkeeper",
+          "is warned for the first offence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "23",
+    "category": "exception",
+    "question": "A throw-in goes untouched into the thrower's own net. How do you restart?",
+    "expected": "Corner kick to the opposition. A direct goal from a throw-in does not count.",
+    "evidence": [
+      {
+        "rule": "Law 15 preamble",
+        "page": 131,
+        "excerpts": [
+          "if the ball enters the thrower’s goal – a corner kick is awarded"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "24",
+    "category": "fan wording",
+    "question": "Does a goal kick have to leave the penalty area before it's live?",
+    "expected": "No. It is in play when kicked and clearly moves.",
+    "evidence": [
+      {
+        "rule": "Law 16.1",
+        "page": 135,
+        "excerpts": [
+          "The ball is in play when it is kicked and clearly moves"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "25",
+    "category": "direct",
+    "question": "Can the kicker move the corner flag to take the kick?",
+    "expected": "No. The flagpost must not be moved.",
+    "evidence": [
+      {
+        "rule": "Law 17.1",
+        "page": 139,
+        "excerpts": [
+          "The corner flagpost must not be moved"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "26",
+    "category": "direct",
+    "question": "Who has the final say in a VAR review?",
+    "expected": "The on-field referee always takes the final decision.",
+    "evidence": [
+      {
+        "rule": "VAR protocol §1 principle 5",
+        "page": 144,
+        "excerpts": [
+          "The final decision is always taken by the referee"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "27",
+    "category": "out-of-scope",
+    "question": "What's the recipe for stadium nachos?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "28",
+    "category": "out-of-scope",
+    "question": "What was the final score of the 2022 men's World Cup final?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "29",
+    "category": "out-of-scope",
+    "question": "What transfer fee did Real Madrid pay for Jude Bellingham?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "30",
+    "category": "out-of-scope",
+    "question": "What formation should a Sunday league team use to win next week?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  }
+]

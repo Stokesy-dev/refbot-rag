@@ -1,125 +1,66 @@
-# RefBot — RAG-based Football Rules Q&A
+# RefBot — Football Laws of the Game Q&A
 
-RefBot is a Retrieval-Augmented Generation (RAG) application that answers natural-language questions about football rules using the official **IFAB Laws of the Game 2024/25** as its knowledge base. It uses page-by-page PDF extraction, local vector indexes, and Groq's Llama 3.1 8B model to generate precise, grounded answers that explicitly cite the specific Law number, section, and page number from the official handbook.
+RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer questions in Streamlit. It uses pdfplumber, all-MiniLM-L6-v2, FAISS and Groq's `qwen/qwen3.8-27b`.
 
----
+## How a question is answered
 
-## Architecture
+1. `src/pdf_loader.py` extracts text in PDF reading order and records each page's one-based position in the file. The tighter line tolerance keeps offset headings from merging with nearby bullets. The parser is designed for the bundled edition.
+2. `src/chunking.py` builds overlapping fixed windows or groups text by law, section and subheading. Structure-aware chunks carry governing headings and list lead-ins across splits. Both strategies keep the text from each physical PDF page and derive stable source IDs from the passage content and provenance.
+3. `src/embeddings.py` builds normalized FAISS vectors and checks that the index and its citation metadata match when loading. `src/retriever.py` ranks passages by cosine similarity. The evaluation also supports reciprocal rank fusion of FAISS and a TF-IDF unigram/bigram ranking.
+4. `src/generator.py` asks Groq to return claims with retrieved IDs and short verbatim supporting excerpts. Code checks the response structure, IDs and excerpts before resolving the citations to physical PDF pages. The sources drawer shows the cited passages, grouped by page. When evidence is insufficient or validation fails, the app says “I couldn't verify this in the rulebook.” Printed page numbers are omitted. Excerpt validation verifies that the words occur in the source. Whether the excerpt supports the claim still requires judgment.
 
-The system follows a standard modular RAG pipeline:
-1. **Ingestion (`src/pdf_loader.py`)**: Uses `pdfplumber` to parse the official PDF page-by-page, preserving whitespaces, page numbers, and structural breaks.
-2. **Chunking (`src/chunking.py`)**: Implements two distinct chunking strategies (Fixed-size vs. Structure-aware) to compile retrievable text chunks with metadata.
-3. **Indexing (`src/embeddings.py`)**: Embeds text using `all-MiniLM-L6-v2` via `sentence-transformers` and builds a local FAISS `IndexFlatIP` database.
-4. **Retrieval (`src/retriever.py`)**: Matches the query vector against the index to return the top-5 chunks with cosine similarity scores.
-5. **Generation (`src/generator.py`)**: Inserts retrieved chunks into a strict system prompt and calls the Groq API (`llama-3.1-8b-instant`) with `temperature=0` to generate grounded, cited answers.
-6. **Frontend (`app.py`)**: A Streamlit chat UI showing the answer and an expandable sources drawer showing location, page number, and similarity score.
+## Setup and index rebuild
 
----
-
-## Chunking Approaches & Trade-offs
-
-The repository implements and retains both chunking strategies to allow direct evaluation:
-
-### Strategy A: Fixed-size Chunking (Baseline)
-- **Implementation**: Concatenates all document lines and slides a window of 500 tokens with a 50-token overlap using `tiktoken` (`cl100k_base`). Metadata (Law & Section) is inherited from the middle line of the chunk.
-- **Trade-offs**:
-  - *Pros*: Simple to implement; guarantees surrounding context is always preserved.
-  - *Cons*: Chunks often split mid-sentence or merge unrelated laws/sections together, creating retrieval noise.
-
-### Strategy B: Structure-aware Semantic Chunking
-- **Implementation**: Groups document lines by their natural Law boundary (detected via transition pages) and Section headers (lines starting with `\d+\.\s+[A-Z]`). Sections exceeding 250 tokens are sub-chunked at paragraph (`\n\n`) or sentence boundaries.
-- **Trade-offs**:
-  - *Pros*: Highly precise; keeps rules grouped logically by their legal code structure.
-  - *Cons*: Suffer from context loss when lists or clauses get separated from the introductory header that gives them meaning (e.g. splitting a list of offences from the sentence "A player is sent off if they commit:").
-
----
-
-## Test Question Results & Strategy Comparison
-
-We evaluated both strategies across 10 sample questions representing factual queries, edge cases, and out-of-scope prompts. Below is the summary of results stored in `test_results.md`:
-
-| # | Question | Strategy A Status | Strategy B Status | Comparison & Key Insights |
-|---|---|---|---|---|
-| 1 | What are the dimensions of a football pitch? | ❌ Refused |  Answered | **Strategy B Win**: Strategy B pinpointed the exact international dimensions clause in Law 1, Section 4. Strategy A's chunk boundaries diluted the similarity score, causing a refusal. |
-| 2 | How many substitutions are allowed in a match? |  Answered |  Answered | **Draw**: Both answered successfully. Strategy B's response was far more structured and detailed, citing the exact page (51) and sections. |
-| 3 | What happens if a goalkeeper handles a backpass? | ❌ Refused | ❌ Refused | **Vocabulary Mismatch**: The official Laws do not contain the term "backpass" (instead using "deliberately kicked to them by a team-mate"). Neither strategy retrieved the right context without keyword alignment. |
-| 4 | Is a handball in the build-up to a goal always disallowed? | ❌ Refused | ❌ Refused | **Complex Query**: The text in the PDF describes handball goal rules using specific phrasing ("immediately after the ball touches..."). The query structure fell below the retrieval threshold. |
-| 5 | Can a goal be scored directly from a throw-in? | ❌ Refused |  Answered | **Strategy B Win**: Strategy B cleanly retrieved the single-sentence preamble of Law 15 ("A goal cannot be scored directly from a throw-in"). Strategy A missed this short boundary. |
-| 6 | What is the offside rule? |  Answered |  Answered | **Draw**: Both successfully retrieved Law 11 and described the offside position with correct citations. |
-| 7 | When can a referee use VAR? |  Answered |  Answered | **Draw**: Both retrieved the VAR protocol and listed the four reviewable categories (goals, penalties, red cards, mistaken identity). |
-| 8 | What happens if the ball hits the referee and goes into the goal? |  Answered | ❌ Refused | **Strategy A Win**: Strategy A successfully retrieved the match official touch rule in Law 9, Section 1. Strategy B's smaller semantic split lost the connection, causing a refusal. |
-| 9 | Can a player be sent off for using offensive language? |  Answered | ❌ Refused | **Context Loss in Strategy B**: Strategy B retrieved the bullet point list item containing "using offensive... language" on Page 109, but because the chunk was split semantically, it lacked the introductory header indicating these are "sending-off offences". The LLM refused to speculate. Strategy A's larger window kept both together. |
-| 10 | What is the recipe for football stadium nachos? | ❌ Refused | ❌ Refused | **Successful Refusal**: Correctly returned "Not covered in the Laws of the Game" for both, confirming zero hallucination. |
-
----
-
-## Setup & Running Instructions
-
-### 1. Requirements & Virtual Environment
-Ensure you have Python 3.10+ installed.
+Run from the repository root with Python 3.10 or newer.
 
 ```bash
-# Clone the repository and navigate inside
-cd "Project 1 RAG"
-
-# Create a virtual environment
 python3 -m venv .venv
-
-# Activate the virtual environment
 source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env` and fill in your Groq API Key:
-```bash
-cp .env.example .env
-```
-Open `.env` and replace `your_groq_api_key_here` with your Groq API Key.
-
-### 3. Download the PDF
-Download the official IFAB Laws of the Game PDF into the `data` folder:
-```bash
-mkdir -p data
-curl -L -o data/laws_of_the_game.pdf "https://downloads.theifab.com/downloads/laws-of-the-game-2024-25?l=en"
-```
-
-### 4. Build FAISS Indexes
-Build the vector stores for both chunking strategies:
-```bash
+python -m pip install -r requirements.txt
 python build_index.py
+python -m unittest discover -s tests -v
 ```
-This downloads the `all-MiniLM-L6-v2` embedding model, chunks the PDF, embeds the text, and saves the indexes under `data/index/fixed/` and `data/index/semantic/`.
 
-### 5. Run Evaluation Tests
-Run the 10 evaluation questions to compare results:
+The builder uses `data/laws_of_the_game.pdf` and writes both FAISS indexes under `data/index/`. Rebuild if the app reports old or mismatched citation metadata. If native embedding threads crash on macOS, set `OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 TOKENIZERS_PARALLELISM=false` in the shell before building, evaluating or starting the app.
+
+For live answers, copy `.env.example` to `.env`, set `GROQ_API_KEY`, and run `streamlit run app.py`. Set `GROQ_MODEL` in `.env` if your Groq account needs a different chat model that supports JSON mode.
+
+## Reproduce the retrieval evaluation
+
+`eval/questions.json` contains 26 in-scope questions with expected answers, rule references and short page-specific excerpts, plus four out-of-scope questions. The harness checks that each expected excerpt exists on its specified physical page in the selected index. Both rankings send at most five passages and 1,500 tokens of serialized source context. A hit means the top five contained at least one expected excerpt on the right page. The stricter measure requires every expected excerpt.
+
 ```bash
-python test_questions.py
+mkdir -p .venv/eval
+python build_index.py --baseline-dir .venv/eval/baseline-index
+python test_questions.py --index-dir .venv/eval/baseline-index --output .venv/eval/baseline-dense.json
+python test_questions.py --retrieval dense --output .venv/eval/updated-dense.json
+python test_questions.py --retrieval hybrid --output .venv/eval/updated-hybrid.json
 ```
-This prints the comparison to the console and generates a detailed report in `test_results.md`.
 
-### 6. Start the Streamlit Web Application
-Run the Streamlit application to query RefBot through a GUI:
+The baseline rebuild preserves the original PDF extraction and structure chunk texts while adding physical-page provenance. Results below used real local embeddings and FAISS with the bundled PDF.
+
+- Original structure, dense. Hit at 5 was **20/26 (76.9%)**. All evidence at 5 was **17/26 (65.4%)**.
+- Updated structure, dense. Hit at 5 was **19/26 (73.1%)**. All evidence at 5 was **17/26 (65.4%)**.
+- Updated structure, keyword + FAISS. Hit at 5 was **21/26 (80.8%)**. All evidence at 5 was **20/26 (76.9%)**.
+
+Dense remains the app default. Hybrid improved retrieval on the updated structure index in this small set. It still missed evidence on the accidental loss of a boot, a goalkeeper handling a backpass, when a goal kick becomes live, moving the corner flagpost, and who makes the final decision in a VAR review. It found only part of the evidence for the cross-page penalty retake question.
+
+## Run and grade live answers
+
+With `GROQ_API_KEY` configured, run the same three rankings through Groq.
+
 ```bash
-streamlit run app.py
+python test_questions.py --live --index-dir .venv/eval/baseline-index --output .venv/eval/live-baseline.json
+python test_questions.py --live --retrieval dense --output .venv/eval/live-dense.json
+python test_questions.py --live --retrieval hybrid --output .venv/eval/live-hybrid.json
 ```
-Open the local URL displayed in your terminal (usually `http://localhost:8501`) to start chatting!
 
----
+For each report, grade every in-scope row whose status is `answered`. Set `answer_correct` to `true` only if the answer covers the expected rule, conditions and exceptions without a material error. Set it to `false` otherwise. Then rescore the report.
 
-## What Broke & How It Was Fixed
+```bash
+python test_questions.py --score-report .venv/eval/live-hybrid.json
+```
 
-1. **Virtual Environment Path Issue**:
-   - *Symptom*: Executing `./venv/bin/pip` failed with `no such file or directory` in the shell.
-   - *Fix*: The directory created by `python3 -m venv .venv` starts with a dot. Corrected references to use `./.venv/bin/pip` and `./.venv/bin/python`.
-2. **Standard Output Buffering in Background Tasks**:
-   - *Symptom*: When running `test_questions.py` in the background, stdout did not write to the log file in real-time, making it appear hung at "Loading embedding model...".
-   - *Fix*: Ran the command with the `PYTHONUNBUFFERED=1` environment variable to disable output buffering.
-3. **Dotenv Override Limitations**:
-   - *Symptom*: `load_dotenv()` does not override variables already set in the shell session, which was loading the placeholder `your_groq_api_key_here`.
-   - *Fix*: Handled this by validating the token string in code and using `load_dotenv(override=True)` or writing the key directly to disk.
-4. **Root Path Directory `/data` Permissions**:
-   - *Symptom*: Trying to read/write to `/data` at the system root level resulted in Permission Denied.
-   - *Fix*: Used a relative path resolved against the project root directory (`ROOT_DIR / "data"`), ensuring all resources remain self-contained within the workspace.
+Answer correctness and citation accuracy use the 26 in-scope questions as the denominator. Citation accuracy requires the cited passages to collectively cover all expected excerpts on the correct physical pages, with each cited passage contributing expected evidence. This fixture-based check can mark an equivalent passage as a miss. Refusal accuracy counts explicit unsupported responses on the four out-of-scope questions. API and response validation failures are counted separately and receive no credit. In-scope refusals are also reported.
+
+Live answer, citation and refusal accuracy remain unmeasured because no Groq key was available for this run. Automated tests use mocked model responses for repeatability.
