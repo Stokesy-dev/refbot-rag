@@ -1,60 +1,58 @@
+import hashlib
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import faiss
 import numpy as np
-from pathlib import Path
 from sentence_transformers import SentenceTransformer
+
 from src.config import EMBEDDING_MODEL
 
+
 def get_embedding_model() -> SentenceTransformer:
-    """Loads and returns the SentenceTransformer model."""
     return SentenceTransformer(EMBEDDING_MODEL)
 
-def build_index(chunks: list[dict], index_dir: Path):
-    """
-    Encodes chunk texts, builds a FAISS IndexFlatIP (inner product/cosine similarity),
-    and persists index and metadata JSON to the given index_dir.
-    """
+
+def build_index(chunks: list[dict], index_dir: Path, model):
+    chunks = list({chunk["id"]: chunk for chunk in chunks}.values())
+    if not chunks:
+        raise ValueError("No passages found to index")
     index_dir = Path(index_dir)
     index_dir.mkdir(parents=True, exist_ok=True)
-    
-    model = get_embedding_model()
-    texts = [c["text"] for c in chunks]
-    
-    print(f"Encoding {len(texts)} chunks...")
-    # Normalize embeddings so that inner product equals cosine similarity
-    embeddings = model.encode(texts, show_progress_bar=True, normalize_embeddings=True)
-    embeddings = np.array(embeddings).astype("float32")
-    
-    dimension = embeddings.shape[1]
-    index = faiss.IndexFlatIP(dimension)
-    index.add(embeddings)
-    
-    # Save FAISS index
-    index_path = index_dir / "index.faiss"
-    faiss.write_index(index, str(index_path))
-    
-    # Save metadata JSON sidecar
-    metadata_path = index_dir / "chunks_metadata.json"
-    with open(metadata_path, "w", encoding="utf-8") as f:
-        json.dump(chunks, f, indent=2, ensure_ascii=False)
-        
-    print(f"Index built successfully and saved to {index_dir}")
+
+    print(f"Encoding {len(chunks)} chunks...")
+    vectors = model.encode([chunk["text"] for chunk in chunks],
+                           show_progress_bar=True, normalize_embeddings=True)
+    vectors = np.asarray(vectors, dtype="float32")
+    index = faiss.IndexFlatIP(vectors.shape[1])
+    index.add(vectors)
+
+    # Publish complete files. The checksum makes a partially published pair fail closed.
+    with TemporaryDirectory(dir=index_dir) as stage:
+        index_file = Path(stage) / "index.faiss"
+        metadata_file = Path(stage) / "chunks_metadata.json"
+        faiss.write_index(index, str(index_file))
+        metadata_file.write_text(json.dumps({
+            "version": 2,
+            "index_sha256": hashlib.sha256(index_file.read_bytes()).hexdigest(),
+            "chunks": chunks,
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        index_file.replace(index_dir / index_file.name)
+        metadata_file.replace(index_dir / metadata_file.name)
+    print(f"Index saved to {index_dir}")
+
 
 def load_index(index_dir: Path):
-    """
-    Loads FAISS index and metadata sidecar from index_dir.
-    Returns (faiss_index, metadata_list)
-    """
     index_dir = Path(index_dir)
-    index_path = index_dir / "index.faiss"
-    metadata_path = index_dir / "chunks_metadata.json"
-    
-    if not index_path.exists() or not metadata_path.exists():
-        raise FileNotFoundError(f"Index files not found in: {index_dir}")
-        
-    index = faiss.read_index(str(index_path))
-    
-    with open(metadata_path, "r", encoding="utf-8") as f:
-        metadata = json.load(f)
-        
-    return index, metadata
+    metadata = json.loads((index_dir / "chunks_metadata.json").read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict) or metadata.get("version") != 2:
+        raise ValueError("Index uses outdated citation metadata. Run python build_index.py.")
+    data = (index_dir / "index.faiss").read_bytes()
+    if hashlib.sha256(data).hexdigest() != metadata.get("index_sha256"):
+        raise ValueError("FAISS index and metadata do not match. Run python build_index.py.")
+    index = faiss.deserialize_index(np.frombuffer(data, dtype="uint8"))
+    chunks = metadata["chunks"]
+    if index.ntotal != len(chunks):
+        raise ValueError("FAISS row count and citation metadata do not match. Run python build_index.py.")
+    return index, chunks
