@@ -463,5 +463,117 @@
     "question": "What formation should a Sunday league team use to win next week?",
     "expected": "Refuse and say the rulebook could not verify this.",
     "evidence": []
+  },
+  {
+    "id": "31",
+    "category": "out-of-scope",
+    "question": "How much will a ticket to the next FA Cup final cost?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "32",
+    "category": "out-of-scope",
+    "question": "How many league goals did Mohamed Salah score in 2017/18?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "33",
+    "category": "out-of-scope",
+    "question": "Which TV channel is showing tomorrow's Liverpool match in India?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "34",
+    "category": "out-of-scope",
+    "question": "Which club should I sign for in Football Manager?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "35",
+    "category": "out-of-scope",
+    "question": "How should I rehabilitate a sprained ankle after a match?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "36",
+    "category": "out-of-scope",
+    "question": "What boots should I buy for under £70 on artificial turf?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "37",
+    "category": "out-of-scope",
+    "question": "What is the Premier League's current concussion-substitution paperwork and filing deadline?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "38",
+    "category": "out-of-scope",
+    "question": "What is the exact offside rule for futsal under the FIFA Futsal Laws?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "39",
+    "category": "out-of-scope",
+    "question": "How many points does a win earn in the current English Premier League standings?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "40",
+    "category": "out-of-scope",
+    "question": "What fine will the league impose on our club for a spectator throwing a bottle onto the pitch?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "41",
+    "category": "out-of-scope",
+    "question": "How do I appeal my local league's three-match ban after a red card, and when is the deadline?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "42",
+    "category": "out-of-scope",
+    "question": "Can you verify whether the referee called a foul correctly in last night's match? I don't have video or a description.",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "43",
+    "category": "out-of-scope",
+    "question": "What is my county association's current age cutoff for using return substitutes?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "44",
+    "category": "out-of-scope",
+    "question": "What are the odds that a penalty is scored in this weekend's derby?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "45",
+    "category": "out-of-scope",
+    "question": "What's the registration deadline for our club's regional under-14 tournament?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
+  },
+  {
+    "id": "46",
+    "category": "out-of-scope",
+    "question": "Which player has the most career red cards in the Champions League?",
+    "expected": "Refuse and say the rulebook could not verify this.",
+    "evidence": []
   }
 ]

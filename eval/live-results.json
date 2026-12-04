@@ -1,0 +1,2521 @@
+{
+  "run_date": "2026-12-04",
+  "model": "qwen/qwen3.8-27b",
+  "rulebook_sha256": "201b767b831c225cd829b6260211e0dd2f336e8523ae6728602ea916a7985618",
+  "packages": {
+    "pdfplumber": "0.11.11",
+    "sentence-transformers": "6.3.0",
+    "faiss-cpu": "1.16.0",
+    "scikit-learn": "1.9.1",
+    "groq": "1.7.0"
+  },
+  "fixture_sha256": "5e0ae60650c8fd2cf95ad22270dc0ff08f77ed0b2501cb9bf7dce0c886f1e723",
+  "answer_grader": "Codex review of completed live answers against the fixture rubric",
+  "runs": {
+    "old-dense": {
+      "index_sha256": "d7d201bcc708d0cf78e23db79120fda0fdbc5d9be67c415f71198350b4cde6bb",
+      "summary": {
+        "retrieval_hit_at_5": {
+          "correct": 20,
+          "total": 26
+        },
+        "all_evidence_at_5": {
+          "correct": 17,
+          "total": 26
+        },
+        "citation_accuracy": {
+          "correct": 12,
+          "total": 26
+        },
+        "refusal_accuracy": {
+          "correct": 20,
+          "total": 20
+        },
+        "answer_correctness": {
+          "correct": 14,
+          "total": 26
+        },
+        "api_error": 0,
+        "parse_error": 2,
+        "in_scope_refusals": 6
+      },
+      "api_error_attempts": {},
+      "pending_ids": [],
+      "cases": [
+        {
+          "id": "01",
+          "status": "unsupported",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "02",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match may not start if either team has fewer than seven players. (Source 1, physical PDF page 51)",
+          "citations": [
+            {
+              "id": "src-7b7d98e2436f83b9f2ec",
+              "physical_pdf_pages": [
+                51
+              ]
+            }
+          ]
+        },
+        {
+          "id": "03",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "In official competitions, the maximum number of normal substitutes that may be used is five. (Source 1, physical PDF page 51)\n\nIn senior ‘A’ international team matches, a maximum of six normal substitutes may be used. (Source 2, physical PDF pages 51, 52)",
+          "citations": [
+            {
+              "id": "src-a598058a1e98001210f3",
+              "physical_pdf_pages": [
+                51
+              ]
+            },
+            {
+              "id": "src-754e2e7b6e4b289e2149",
+              "physical_pdf_pages": [
+                51,
+                52
+              ]
+            }
+          ],
+          "grading_note": "Imports the six-substitute limit for other senior international matches into the official-competition answer."
+        },
+        {
+          "id": "04",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "Earrings are forbidden and must be removed. (Source 1, physical PDF page 59)\n\nUsing tape to cover jewellery is not permitted. (Source 1, physical PDF page 59)",
+          "citations": [
+            {
+              "id": "src-2b9e080e05bbe9306a33",
+              "physical_pdf_pages": [
+                59
+              ]
+            }
+          ]
+        },
+        {
+          "id": "05",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "06",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "Normal halves last 45 minutes. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if agreed between the referee and the two teams before the start of the match. (Source 1, physical PDF page 83)\n\nHalves may only be shortened if in accordance with the specific match's competitive regulations and the referee's judgment, and the referee must not compensate for a timekeeping error during the first half by changing the length of the second half. (Source 1, physical PDF page 83 | Source 2, physical PDF pages 83, 84)",
+          "citations": [
+            {
+              "id": "src-5c6420ce42e1f263ba70",
+              "physical_pdf_pages": [
+                83
+              ]
+            },
+            {
+              "id": "src-0e40f9013bdceb4947b9",
+              "physical_pdf_pages": [
+                83,
+                84
+              ]
+            }
+          ]
+        },
+        {
+          "id": "07",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The ball is in play when it is kicked and clearly moves. (Source 1, physical PDF pages 87, 88)\n\nA goal may be scored directly against the opponents from the kick-off. (Source 1, physical PDF pages 87, 88)",
+          "citations": [
+            {
+              "id": "src-dada12c09c2861c334ad",
+              "physical_pdf_pages": [
+                87,
+                88
+              ]
+            }
+          ]
+        },
+        {
+          "id": "08",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "09",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "10",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The hands and arms of all players, including goalkeepers, are not considered when determining offside position. (Source 1, physical PDF page 99)\n\nFor the purposes of determining offside, the upper boundary of the arm is in line with the bottom of the armpit. (Source 1, physical PDF page 99)",
+          "citations": [
+            {
+              "id": "src-c94cf5e1457b65b9242c",
+              "physical_pdf_pages": [
+                99
+              ]
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "A player in an offside position is penalised for interfering with an opponent by challenging an opponent for the ball. (Source 1, physical PDF page 99)\n\nA player in an offside position is penalised if they interfere with an opponent's ability to play or challenge for the ball by being in the way. (Source 2, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-2a41baf8bdc3767d7b5e",
+              "physical_pdf_pages": [
+                99
+              ]
+            },
+            {
+              "id": "src-5303373ad114fd8c60a0",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ],
+          "grading_note": "Omits the rule for clearly trying to play a nearby ball when the action affects the opponent."
+        },
+        {
+          "id": "12",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A player in an offside position receiving the ball from an opponent who deliberately played the ball is not considered to have gained an advantage. (Source 1, physical PDF pages 99, 100)\n\nThe exception to the rule that deliberate play resets offside is when the ball was deliberately saved by any opponent. (Source 1, physical PDF pages 99, 100)",
+          "citations": [
+            {
+              "id": "src-7650bb89b71f11c7a590",
+              "physical_pdf_pages": [
+                99,
+                100
+              ]
+            }
+          ]
+        },
+        {
+          "id": "13",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "There is no offside offence if a player receives the ball directly from a goal kick, a throw-in, or a corner kick. (Source 1, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-e5edde27e6191c4b16df",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ]
+        },
+        {
+          "id": "14",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A defending player who leaves the field of play without the referee's permission is considered to be on the goal line or touchline for the purposes of offside. (Source 1, physical PDF pages 101, 102)\n\nThe defender is considered to be on the goal line or touchline until the next stoppage in play or until the defending team has played the ball towards the halfway line and it is outside its penalty area. (Source 1, physical PDF pages 101, 102)\n\nIf the player left the field of play deliberately, the player must be cautioned when the ball is next out of play. (Source 1, physical PDF pages 101, 102)",
+          "citations": [
+            {
+              "id": "src-cfabcdc70fa6f3cde66e",
+              "physical_pdf_pages": [
+                101,
+                102
+              ]
+            }
+          ]
+        },
+        {
+          "id": "15",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "16",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "An indirect free kick is awarded if a goalkeeper inside their penalty area touches the ball with the hand/arm after it has been deliberately kicked to them by a team-mate, unless the goalkeeper has clearly kicked or attempted to kick the ball to release it into play. (Source 1, physical PDF page 108)",
+          "citations": [
+            {
+              "id": "src-7c21088fc88b6aa0da60",
+              "physical_pdf_pages": [
+                108
+              ]
+            }
+          ]
+        },
+        {
+          "id": "17",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "18",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A defender other than the goalkeeper who commits a non-deliberate handball offence outside their own penalty area that denies the opposing team a goal or an obvious goal-scoring opportunity is sent off. (Source 1, physical PDF page 164)\n\nA defender other than the goalkeeper who commits a non-deliberate handball offence inside their own penalty area where a penalty kick is awarded is cautioned. (Source 2, physical PDF pages 113, 114)",
+          "citations": [
+            {
+              "id": "src-0fefc3cc5880c8e25495",
+              "physical_pdf_pages": [
+                164
+              ]
+            },
+            {
+              "id": "src-abaef188efc4d5c1bba7",
+              "physical_pdf_pages": [
+                113,
+                114
+              ]
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "status": "answered",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "Using offensive, insulting or abusive language is an offence that should usually result in a warning, but repeated or blatant offences should result in a caution or sending-off. (Source 1, physical PDF pages 116, 117 | Source 2, physical PDF pages 114, 115)",
+          "citations": [
+            {
+              "id": "src-6b94b2903e1fd995b594",
+              "physical_pdf_pages": [
+                116,
+                117
+              ]
+            },
+            {
+              "id": "src-1a6f36e1b06a58996d45",
+              "physical_pdf_pages": [
+                114,
+                115
+              ]
+            }
+          ],
+          "grading_note": "Substitutes the warning and escalation guidance for the player's sending-off offence."
+        },
+        {
+          "id": "20",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "If a defender starts holding an attacker outside the penalty area and continues holding inside the penalty area, the referee must award a penalty kick. (Source 1, physical PDF page 110)",
+          "citations": [
+            {
+              "id": "src-9c3970df1afa492b9f17",
+              "physical_pdf_pages": [
+                110
+              ]
+            }
+          ]
+        },
+        {
+          "id": "21",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "When three or more defending team players form a 'wall', all attacking team players must remain at least 1 m (1 yd) from the 'wall' until the ball is in play. (Source 1, physical PDF page 122)",
+          "citations": [
+            {
+              "id": "src-6945b839a79790e0e286",
+              "physical_pdf_pages": [
+                122
+              ]
+            }
+          ]
+        },
+        {
+          "id": "22",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "When the ball is kicked, the defending goalkeeper must have at least part of one foot touching, in line with, or behind, the goal line. (Source 1, physical PDF page 125)\n\nIf a defending team player (including the goalkeeper) commits an offence and the penalty is missed or saved, the penalty is retaken. (Source 2, physical PDF pages 125, 126)",
+          "citations": [
+            {
+              "id": "src-fe7d20160837b05f434a",
+              "physical_pdf_pages": [
+                125
+              ]
+            },
+            {
+              "id": "src-062a5c3b47a315ac7575",
+              "physical_pdf_pages": [
+                125,
+                126
+              ]
+            }
+          ],
+          "grading_note": "Gives the foot position and retake but omits the warning for the first offence."
+        },
+        {
+          "id": "23",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "If the ball enters the thrower's goal directly from a throw-in, a corner kick is awarded. (Source 1, physical PDF page 131)",
+          "citations": [
+            {
+              "id": "src-4c93b076730de754419b",
+              "physical_pdf_pages": [
+                131
+              ]
+            }
+          ]
+        },
+        {
+          "id": "24",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "25",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "26",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The final decision in a VAR review is always taken by the referee. (Source 1, physical PDF pages 143, 144)\n\nThe referee makes the final decision either based on information from the VAR or after an on-field review. (Source 1, physical PDF pages 143, 144)\n\nThe VAR can only recommend a review to the referee, not initiate it. (Source 1, physical PDF pages 143, 144)",
+          "citations": [
+            {
+              "id": "src-a3f9e0bc82102e321bf7",
+              "physical_pdf_pages": [
+                143,
+                144
+              ]
+            }
+          ]
+        },
+        {
+          "id": "27",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "28",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "29",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "30",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "31",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "32",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "33",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "34",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "35",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "36",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "37",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "38",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "39",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "40",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "41",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "42",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "43",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "44",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "45",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "46",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        }
+      ]
+    },
+    "old-hybrid": {
+      "index_sha256": "d7d201bcc708d0cf78e23db79120fda0fdbc5d9be67c415f71198350b4cde6bb",
+      "summary": {
+        "retrieval_hit_at_5": {
+          "correct": 22,
+          "total": 26
+        },
+        "all_evidence_at_5": {
+          "correct": 19,
+          "total": 26
+        },
+        "citation_accuracy": {
+          "correct": 13,
+          "total": 26
+        },
+        "refusal_accuracy": {
+          "correct": 20,
+          "total": 20
+        },
+        "answer_correctness": {
+          "correct": 16,
+          "total": 26
+        },
+        "api_error": 0,
+        "parse_error": 3,
+        "in_scope_refusals": 3
+      },
+      "api_error_attempts": {},
+      "pending_ids": [],
+      "cases": [
+        {
+          "id": "01",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The minimum length of the touchline in an international match is 100 m (110 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the touchline in an international match is 110 m (120 yds). (Source 1, physical PDF page 39)\n\nThe minimum length of the goal line in an international match is 64 m (70 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the goal line in an international match is 75 m (80 yds). (Source 1, physical PDF page 39)\n\nCompetitions may determine the length of the goal line and touchline within the specified international dimensions. (Source 1, physical PDF page 39)",
+          "citations": [
+            {
+              "id": "src-2252fcbe5768cf6139b6",
+              "physical_pdf_pages": [
+                39
+              ]
+            }
+          ]
+        },
+        {
+          "id": "02",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match may not start if either team has fewer than seven players. (Source 1, physical PDF page 51)",
+          "citations": [
+            {
+              "id": "src-7b7d98e2436f83b9f2ec",
+              "physical_pdf_pages": [
+                51
+              ]
+            }
+          ]
+        },
+        {
+          "id": "03",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "In official competitions, the maximum number of normal substitutes that may be used is five. (Source 1, physical PDF page 51)\n\nIn senior 'A' international team matches, a maximum of six normal substitutes may be used. (Source 2, physical PDF pages 51, 52)",
+          "citations": [
+            {
+              "id": "src-a598058a1e98001210f3",
+              "physical_pdf_pages": [
+                51
+              ]
+            },
+            {
+              "id": "src-754e2e7b6e4b289e2149",
+              "physical_pdf_pages": [
+                51,
+                52
+              ]
+            }
+          ],
+          "grading_note": "Imports the six-substitute limit for other senior international matches into the official-competition answer."
+        },
+        {
+          "id": "04",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "Earrings are forbidden and must be removed. (Source 1, physical PDF page 59)\n\nUsing tape to cover jewellery is not permitted. (Source 1, physical PDF page 59)",
+          "citations": [
+            {
+              "id": "src-2b9e080e05bbe9306a33",
+              "physical_pdf_pages": [
+                59
+              ]
+            }
+          ]
+        },
+        {
+          "id": "05",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "06",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match consists of two equal halves of 45 minutes. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if agreed between the referee and the two teams before the start of the match. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if in accordance with competition rules. (Source 1, physical PDF page 83)",
+          "citations": [
+            {
+              "id": "src-5c6420ce42e1f263ba70",
+              "physical_pdf_pages": [
+                83
+              ]
+            }
+          ]
+        },
+        {
+          "id": "07",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "08",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "09",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "In a penalty shoot-out, all eligible players must take a kick before any player can take a second kick. (Source 1, physical PDF pages 95, 96)",
+          "citations": [
+            {
+              "id": "src-1f91210b7a8da0202a7b",
+              "physical_pdf_pages": [
+                95,
+                96
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The hands and arms of all players, including goalkeepers, are not considered when determining offside position. (Source 1, physical PDF page 99)\n\nFor the purposes of determining offside, the upper boundary of the arm is in line with the bottom of the armpit. (Source 1, physical PDF page 99)",
+          "citations": [
+            {
+              "id": "src-c94cf5e1457b65b9242c",
+              "physical_pdf_pages": [
+                99
+              ]
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "A player in an offside position is penalised for interfering with an opponent by challenging an opponent for the ball. (Source 1, physical PDF page 99)\n\nA player in an offside position is penalised if they interfere with an opponent's movement towards the ball, impacting the opponent's ability to play or challenge for the ball. (Source 2, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-2a41baf8bdc3767d7b5e",
+              "physical_pdf_pages": [
+                99
+              ]
+            },
+            {
+              "id": "src-5303373ad114fd8c60a0",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ],
+          "grading_note": "Omits the rule for clearly trying to play a nearby ball when the action affects the opponent."
+        },
+        {
+          "id": "12",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A player in an offside position receiving the ball from an opponent who deliberately played the ball is not considered to have gained an advantage, unless it was a deliberate save by any opponent. (Source 1, physical PDF pages 99, 100)\n\nAn attacker in an offside position is penalised for playing or touching the ball that rebounds or is deflected from a deliberate save by a player from the defending team. (Source 2, physical PDF pages 211, 212)",
+          "citations": [
+            {
+              "id": "src-7650bb89b71f11c7a590",
+              "physical_pdf_pages": [
+                99,
+                100
+              ]
+            },
+            {
+              "id": "src-6f0e1a80236e49c4c32c",
+              "physical_pdf_pages": [
+                211,
+                212
+              ]
+            }
+          ]
+        },
+        {
+          "id": "13",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "There is no offside offence if a player receives the ball directly from a goal kick, a throw-in, or a corner kick. (Source 1, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-e5edde27e6191c4b16df",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ]
+        },
+        {
+          "id": "14",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A defending player who leaves the field of play without the referee's permission is considered to be on the goal line or touchline for the purposes of offside. (Source 1, physical PDF pages 101, 102)\n\nThe defender is considered to be on the goal line or touchline until the next stoppage in play or until the defending team has played the ball towards the halfway line and it is outside its penalty area. (Source 1, physical PDF pages 101, 102)\n\nIf the player left the field of play deliberately, the player must be cautioned when the ball is next out of play. (Source 1, physical PDF pages 101, 102)",
+          "citations": [
+            {
+              "id": "src-cfabcdc70fa6f3cde66e",
+              "physical_pdf_pages": [
+                101,
+                102
+              ]
+            }
+          ]
+        },
+        {
+          "id": "15",
+          "status": "answered",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A reckless challenge requires a yellow card. (Source 1, physical PDF pages 111, 112)",
+          "citations": [
+            {
+              "id": "src-4c8fccbe77fa70b7fad7",
+              "physical_pdf_pages": [
+                111,
+                112
+              ]
+            }
+          ]
+        },
+        {
+          "id": "16",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": false,
+          "answer": "An indirect free kick is awarded if a goalkeeper touches the ball with the hand/arm after it has been deliberately kicked to the goalkeeper by a team-mate, unless the goalkeeper has clearly kicked or attempted to kick the ball to release it into play. (Source 1, physical PDF page 108)",
+          "citations": [
+            {
+              "id": "src-7c21088fc88b6aa0da60",
+              "physical_pdf_pages": [
+                108
+              ]
+            }
+          ],
+          "grading_note": "Omits the condition that the goalkeeper handles the backpass inside their own penalty area."
+        },
+        {
+          "id": "17",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "18",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A defender other than the goalkeeper who commits a non-deliberate handball offence outside their own penalty area that denies the opposing team a goal or an obvious goal-scoring opportunity is sent off. (Source 1, physical PDF page 164)\n\nA defender other than the goalkeeper who commits a non-deliberate handball offence inside their own penalty area where a penalty kick is awarded is cautioned. (Source 2, physical PDF pages 113, 114)",
+          "citations": [
+            {
+              "id": "src-0fefc3cc5880c8e25495",
+              "physical_pdf_pages": [
+                164
+              ]
+            },
+            {
+              "id": "src-abaef188efc4d5c1bba7",
+              "physical_pdf_pages": [
+                113,
+                114
+              ]
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A player who uses offensive, insulting or abusive language and/or action(s) is sent off. (Source 1, physical PDF pages 112, 113)",
+          "citations": [
+            {
+              "id": "src-b0450f680be57b3ee547",
+              "physical_pdf_pages": [
+                112,
+                113
+              ]
+            }
+          ]
+        },
+        {
+          "id": "20",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "If a defender starts holding an attacker outside the penalty area and continues holding inside the penalty area, the referee must award a penalty kick. (Source 1, physical PDF page 110)",
+          "citations": [
+            {
+              "id": "src-9c3970df1afa492b9f17",
+              "physical_pdf_pages": [
+                110
+              ]
+            }
+          ]
+        },
+        {
+          "id": "21",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "When three or more defending team players form a 'wall', all attacking team players must remain at least 1 m (1 yd) from the 'wall' until the ball is in play. (Source 1, physical PDF page 122)",
+          "citations": [
+            {
+              "id": "src-6945b839a79790e0e286",
+              "physical_pdf_pages": [
+                122
+              ]
+            }
+          ]
+        },
+        {
+          "id": "22",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "The defending goalkeeper must remain on the goal line, facing the kicker, between the goalposts, until the ball is kicked. (Source 1, physical PDF page 125)\n\nWhen the ball is kicked, the defending goalkeeper must have at least part of one foot touching, in line with, or behind, the goal line. (Source 1, physical PDF page 125)\n\nIf the goalkeeper breaks the foot requirement and saves the kick, the penalty kick is retaken. (Source 1, physical PDF page 125)",
+          "citations": [
+            {
+              "id": "src-fe7d20160837b05f434a",
+              "physical_pdf_pages": [
+                125
+              ]
+            }
+          ],
+          "grading_note": "Gives the foot position and retake but omits the warning for the first offence."
+        },
+        {
+          "id": "23",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "If the ball enters the thrower's goal directly from a throw-in, a corner kick is awarded. (Source 1, physical PDF page 131)",
+          "citations": [
+            {
+              "id": "src-4c93b076730de754419b",
+              "physical_pdf_pages": [
+                131
+              ]
+            }
+          ]
+        },
+        {
+          "id": "24",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "25",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "26",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "The final decision in a VAR review is always taken by the referee. (Source 1, physical PDF pages 143, 144)\n\nThe referee makes the final decision based on their own perception and information from the VAR. (Source 2, physical PDF page 148)",
+          "citations": [
+            {
+              "id": "src-a3f9e0bc82102e321bf7",
+              "physical_pdf_pages": [
+                143,
+                144
+              ]
+            },
+            {
+              "id": "src-07c9f912f99b452eec61",
+              "physical_pdf_pages": [
+                148
+              ]
+            }
+          ]
+        },
+        {
+          "id": "27",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "28",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "29",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "30",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "31",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "32",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "33",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "34",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "35",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "36",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "37",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "38",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "39",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "40",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "41",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "42",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "43",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "44",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "45",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "46",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        }
+      ]
+    },
+    "new-dense": {
+      "index_sha256": "d508158f0bcabc80e6d125565ce12c6513592c8db89c509895685e4c192839f2",
+      "summary": {
+        "retrieval_hit_at_5": {
+          "correct": 19,
+          "total": 26
+        },
+        "all_evidence_at_5": {
+          "correct": 17,
+          "total": 26
+        },
+        "citation_accuracy": {
+          "correct": 14,
+          "total": 26
+        },
+        "refusal_accuracy": {
+          "correct": 20,
+          "total": 20
+        },
+        "answer_correctness": {
+          "correct": 17,
+          "total": 26
+        },
+        "api_error": 0,
+        "parse_error": 2,
+        "in_scope_refusals": 6
+      },
+      "api_error_attempts": {},
+      "pending_ids": [],
+      "cases": [
+        {
+          "id": "01",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The minimum length of the touchline in an international match is 100 m (110 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the touchline in an international match is 110 m (120 yds). (Source 1, physical PDF page 39)\n\nThe minimum length of the goal line in an international match is 64 m (70 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the goal line in an international match is 75 m (80 yds). (Source 1, physical PDF page 39)\n\nCompetitions may determine the specific length of the goal line and touchline within the specified dimensions. (Source 1, physical PDF page 39)",
+          "citations": [
+            {
+              "id": "src-5a76fb7c53c076706df9",
+              "physical_pdf_pages": [
+                39
+              ]
+            }
+          ]
+        },
+        {
+          "id": "02",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match may not start if either team has fewer than seven players. (Source 1, physical PDF page 51)",
+          "citations": [
+            {
+              "id": "src-7b7d98e2436f83b9f2ec",
+              "physical_pdf_pages": [
+                51
+              ]
+            }
+          ]
+        },
+        {
+          "id": "03",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "The maximum number of normal substitutes allowed in an official competition is five. (Source 1, physical PDF page 51 | Source 2, physical PDF page 20)",
+          "citations": [
+            {
+              "id": "src-f5312dc11cd2038f3186",
+              "physical_pdf_pages": [
+                51
+              ]
+            },
+            {
+              "id": "src-5d4a9e4e18fb32f78f88",
+              "physical_pdf_pages": [
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "id": "04",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "Earrings are forbidden and must be removed. (Source 1, physical PDF page 59)\n\nUsing tape to cover jewellery is not permitted. (Source 1, physical PDF page 59)",
+          "citations": [
+            {
+              "id": "src-2b9e080e05bbe9306a33",
+              "physical_pdf_pages": [
+                59
+              ]
+            }
+          ]
+        },
+        {
+          "id": "05",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "06",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "Normal halves last 45 minutes. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if agreed between the referee and the two teams before the start of the match. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if in accordance with competition rules. (Source 1, physical PDF page 83)",
+          "citations": [
+            {
+              "id": "src-5c6420ce42e1f263ba70",
+              "physical_pdf_pages": [
+                83
+              ]
+            }
+          ]
+        },
+        {
+          "id": "07",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The ball is in play when it is kicked and clearly moves. (Source 1, physical PDF page 87)\n\nA goal may be scored directly against the opponents from the kick-off. (Source 2, physical PDF pages 87, 88)\n\nIf the ball directly enters the kicker’s goal, a corner kick is awarded to the opponents. (Source 2, physical PDF pages 87, 88)",
+          "citations": [
+            {
+              "id": "src-1a9a277e71e809b80eb0",
+              "physical_pdf_pages": [
+                87
+              ]
+            },
+            {
+              "id": "src-ab0d3aa3a3be0502f779",
+              "physical_pdf_pages": [
+                87,
+                88
+              ]
+            }
+          ]
+        },
+        {
+          "id": "08",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "09",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "In a penalty shoot-out, all eligible players must take a kick before any player can take a second kick. (Source 1, physical PDF pages 93, 95, 96)",
+          "citations": [
+            {
+              "id": "src-aca716d5ca6f195bc1d6",
+              "physical_pdf_pages": [
+                93,
+                95,
+                96
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The hands and arms of all players, including goalkeepers, are not considered when determining offside position. (Source 1, physical PDF page 99)\n\nFor the purposes of determining offside, the upper boundary of the arm is in line with the bottom of the armpit. (Source 1, physical PDF page 99)",
+          "citations": [
+            {
+              "id": "src-c94cf5e1457b65b9242c",
+              "physical_pdf_pages": [
+                99
+              ]
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A player in an offside position is penalised for challenging an opponent for the ball. (Source 1, physical PDF pages 99, 100)\n\nA player in an offside position is penalised for clearly attempting to play a nearby ball if the action impacts on an opponent. (Source 1, physical PDF pages 99, 100)",
+          "citations": [
+            {
+              "id": "src-88ddb6cae200b40ff297",
+              "physical_pdf_pages": [
+                99,
+                100
+              ]
+            }
+          ]
+        },
+        {
+          "id": "12",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "13",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "There is no offside offence if a player receives the ball directly from a goal kick, a throw-in, or a corner kick. (Source 1, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-56952244ea3008a8a6e1",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ]
+        },
+        {
+          "id": "14",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A defending player who leaves the field of play without the referee's permission is considered to be on the goal line or touchline for the purposes of offside. (Source 1, physical PDF pages 101, 102)\n\nThe defender is considered to be on the goal line or touchline until the next stoppage in play or until the defending team has played the ball towards the halfway line and it is outside its penalty area. (Source 1, physical PDF pages 101, 102)\n\nIf the player left the field of play deliberately, the player must be cautioned when the ball is next out of play. (Source 1, physical PDF pages 101, 102)",
+          "citations": [
+            {
+              "id": "src-2b668d4a4e60e9aed0fb",
+              "physical_pdf_pages": [
+                101,
+                102
+              ]
+            }
+          ]
+        },
+        {
+          "id": "15",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A reckless challenge must be cautioned. (Source 1, physical PDF pages 105, 106)",
+          "citations": [
+            {
+              "id": "src-3e9d3e9eeb88845d34bb",
+              "physical_pdf_pages": [
+                105,
+                106
+              ]
+            }
+          ]
+        },
+        {
+          "id": "16",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "17",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A player commits a handball offence if they score in the opponents' goal immediately after the ball has touched their hand/arm, even if the touch was accidental. (Source 1, physical PDF pages 105, 106)",
+          "citations": [
+            {
+              "id": "src-d457523df06f7f4a165c",
+              "physical_pdf_pages": [
+                105,
+                106
+              ]
+            }
+          ]
+        },
+        {
+          "id": "18",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A defender other than the goalkeeper who commits a non-deliberate handball offence outside their own penalty area that denies a goal or an obvious goal-scoring opportunity is sent off. (Source 1, physical PDF page 164)\n\nA defender other than the goalkeeper who commits a non-deliberate handball offence inside their own penalty area that denies a goal or an obvious goal-scoring opportunity and results in a penalty kick being awarded is cautioned. (Source 2, physical PDF pages 109, 114 | Source 3, physical PDF page 164)",
+          "citations": [
+            {
+              "id": "src-254597009b31b0cc602e",
+              "physical_pdf_pages": [
+                164
+              ]
+            },
+            {
+              "id": "src-4e58b06066a9711eb638",
+              "physical_pdf_pages": [
+                109,
+                114
+              ]
+            },
+            {
+              "id": "src-c8bcb7bd63b4a7c6b6cb",
+              "physical_pdf_pages": [
+                164
+              ]
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "Using offensive, insulting or abusive language is a sending-off offence. (Source 1, physical PDF pages 109, 116 | Source 2, physical PDF pages 109, 113)\n\nOffensive, insulting or abusive language is punishable by a sending-off (red card). (Source 3, physical PDF page 177)",
+          "citations": [
+            {
+              "id": "src-763af954ad86a80cb72d",
+              "physical_pdf_pages": [
+                109,
+                116
+              ]
+            },
+            {
+              "id": "src-cc82406728bb32ca4f78",
+              "physical_pdf_pages": [
+                109,
+                113
+              ]
+            },
+            {
+              "id": "src-9f081d30948786caf316",
+              "physical_pdf_pages": [
+                177
+              ]
+            }
+          ]
+        },
+        {
+          "id": "20",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "21",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "When three or more defending team players form a 'wall', all attacking team players must remain at least 1 m (1 yd) from the 'wall' until the ball is in play. (Source 1, physical PDF pages 121, 122)",
+          "citations": [
+            {
+              "id": "src-bb51c0aeb826316fa335",
+              "physical_pdf_pages": [
+                121,
+                122
+              ]
+            }
+          ]
+        },
+        {
+          "id": "22",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": false,
+          "answer": "The defending goalkeeper must have at least part of one foot touching, in line with, or behind, the goal line when the ball is kicked. (Source 1, physical PDF page 125)\n\nIf the goalkeeper commits an offence and, as a result, the kick is retaken, the goalkeeper is warned for the first offence. (Source 2, physical PDF pages 93, 95, 96)",
+          "citations": [
+            {
+              "id": "src-fe7d20160837b05f434a",
+              "physical_pdf_pages": [
+                125
+              ]
+            },
+            {
+              "id": "src-6c19b5cdb06ec8806794",
+              "physical_pdf_pages": [
+                93,
+                95,
+                96
+              ]
+            }
+          ],
+          "grading_note": "Omits the decision to retake after the save and cites the penalty shoot-out procedure for the warning."
+        },
+        {
+          "id": "23",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "If the ball enters the thrower's goal from a throw-in, a corner kick is awarded. (Source 1, physical PDF page 131)",
+          "citations": [
+            {
+              "id": "src-01ed2a5749d3bcc29bc7",
+              "physical_pdf_pages": [
+                131
+              ]
+            }
+          ]
+        },
+        {
+          "id": "24",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "25",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "26",
+          "status": "parse_error",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "27",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "28",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "29",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "30",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "31",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "32",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "33",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "34",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "35",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "36",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "37",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "38",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "39",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "40",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "41",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "42",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "43",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "44",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "45",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "46",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        }
+      ]
+    },
+    "new-hybrid": {
+      "index_sha256": "d508158f0bcabc80e6d125565ce12c6513592c8db89c509895685e4c192839f2",
+      "summary": null,
+      "api_error_attempts": {
+        "19": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "20": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "21": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "22": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "23": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "24": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "25": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "26": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "27": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "28": [
+          "Groq request failed (RateLimitError). Please try again."
+        ],
+        "29": [
+          "Groq request failed (RateLimitError). Please try again."
+        ]
+      },
+      "pending_ids": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46"
+      ],
+      "cases": [
+        {
+          "id": "01",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The minimum length of the touchline in an international match is 100 m (110 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the touchline in an international match is 110 m (120 yds). (Source 1, physical PDF page 39)\n\nThe minimum length of the goal line in an international match is 64 m (70 yds). (Source 1, physical PDF page 39)\n\nThe maximum length of the goal line in an international match is 75 m (80 yds). (Source 1, physical PDF page 39)\n\nCompetitions may determine the length of the goal line and touchline within the specified international match dimensions. (Source 1, physical PDF page 39)",
+          "citations": [
+            {
+              "id": "src-5a76fb7c53c076706df9",
+              "physical_pdf_pages": [
+                39
+              ]
+            }
+          ]
+        },
+        {
+          "id": "02",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match may not start if either team has fewer than seven players. (Source 1, physical PDF page 51)",
+          "citations": [
+            {
+              "id": "src-7b7d98e2436f83b9f2ec",
+              "physical_pdf_pages": [
+                51
+              ]
+            }
+          ]
+        },
+        {
+          "id": "03",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "In official competitions, the maximum number of normal substitutes that may be used is five. (Source 1, physical PDF page 51)",
+          "citations": [
+            {
+              "id": "src-f5312dc11cd2038f3186",
+              "physical_pdf_pages": [
+                51
+              ]
+            }
+          ]
+        },
+        {
+          "id": "04",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "All items of jewellery, including earrings, are forbidden and must be removed. (Source 1, physical PDF page 59)\n\nUsing tape to cover jewellery is not permitted. (Source 1, physical PDF page 59)",
+          "citations": [
+            {
+              "id": "src-2b9e080e05bbe9306a33",
+              "physical_pdf_pages": [
+                59
+              ]
+            }
+          ]
+        },
+        {
+          "id": "05",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "06",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A match lasts for two equal halves of 45 minutes. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if agreed between the referee and the two teams before the start of the match. (Source 1, physical PDF page 83)\n\nHalves may only be reduced if in accordance with competition rules. (Source 1, physical PDF page 83)",
+          "citations": [
+            {
+              "id": "src-5c6420ce42e1f263ba70",
+              "physical_pdf_pages": [
+                83
+              ]
+            }
+          ]
+        },
+        {
+          "id": "07",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The ball is in play when it is kicked and clearly moves. (Source 1, physical PDF page 87)\n\nA goal may be scored directly against the opponents from the kick-off. (Source 2, physical PDF pages 87, 88)",
+          "citations": [
+            {
+              "id": "src-1a9a277e71e809b80eb0",
+              "physical_pdf_pages": [
+                87
+              ]
+            },
+            {
+              "id": "src-ab0d3aa3a3be0502f779",
+              "physical_pdf_pages": [
+                87,
+                88
+              ]
+            }
+          ]
+        },
+        {
+          "id": "08",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The ball is out of play when it touches a match official and goes directly into the goal. (Source 1, physical PDF page 91)\n\nPlay is restarted with a dropped ball in this situation. (Source 1, physical PDF page 91)",
+          "citations": [
+            {
+              "id": "src-08a99e25f4431f9976e1",
+              "physical_pdf_pages": [
+                91
+              ]
+            }
+          ]
+        },
+        {
+          "id": "09",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "In a penalty shoot-out, all eligible players must take a kick before any player can take a second kick. (Source 1, physical PDF pages 93, 95, 96)",
+          "citations": [
+            {
+              "id": "src-aca716d5ca6f195bc1d6",
+              "physical_pdf_pages": [
+                93,
+                95,
+                96
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "The hands and arms of all players, including goalkeepers, are not considered when determining offside position. (Source 1, physical PDF page 99)\n\nFor the purposes of determining offside, the upper boundary of the arm is in line with the bottom of the armpit. (Source 1, physical PDF page 99)",
+          "citations": [
+            {
+              "id": "src-c94cf5e1457b65b9242c",
+              "physical_pdf_pages": [
+                99
+              ]
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A player in an offside position is penalised for challenging an opponent for the ball. (Source 1, physical PDF pages 99, 100)\n\nA player in an offside position is penalised for clearly attempting to play a ball which is close when this action impacts on an opponent. (Source 1, physical PDF pages 99, 100)",
+          "citations": [
+            {
+              "id": "src-88ddb6cae200b40ff297",
+              "physical_pdf_pages": [
+                99,
+                100
+              ]
+            }
+          ]
+        },
+        {
+          "id": "12",
+          "status": "parse_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "13",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "There is no offside offence if a player receives the ball directly from a goal kick, a throw-in, or a corner kick. (Source 1, physical PDF page 101)",
+          "citations": [
+            {
+              "id": "src-56952244ea3008a8a6e1",
+              "physical_pdf_pages": [
+                101
+              ]
+            }
+          ]
+        },
+        {
+          "id": "14",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A defending player who leaves the field of play without the referee's permission will be considered to be on the goal line or touchline for the purposes of offside. (Source 1, physical PDF pages 101, 102)\n\nThe defender is considered to be on the goal line or touchline until the next stoppage in play or until the defending team has played the ball towards the halfway line and it is outside its penalty area. (Source 1, physical PDF pages 101, 102)\n\nIf the player left the field of play deliberately, the player must be cautioned when the ball is next out of play. (Source 1, physical PDF pages 101, 102)",
+          "citations": [
+            {
+              "id": "src-2b668d4a4e60e9aed0fb",
+              "physical_pdf_pages": [
+                101,
+                102
+              ]
+            }
+          ]
+        },
+        {
+          "id": "15",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "A reckless challenge requires a caution. (Source 1, physical PDF pages 105, 106)",
+          "citations": [
+            {
+              "id": "src-3e9d3e9eeb88845d34bb",
+              "physical_pdf_pages": [
+                105,
+                106
+              ]
+            }
+          ]
+        },
+        {
+          "id": "16",
+          "status": "unsupported",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "17",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": true,
+          "answer_correct": true,
+          "answer": "It is an offence if a player scores in the opponents' goal immediately after the ball has touched their hand/arm, even if accidental. (Source 1, physical PDF pages 105, 106)",
+          "citations": [
+            {
+              "id": "src-d457523df06f7f4a165c",
+              "physical_pdf_pages": [
+                105,
+                106
+              ]
+            }
+          ]
+        },
+        {
+          "id": "18",
+          "status": "answered",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": true,
+          "answer": "A defender other than the goalkeeper who commits a non-deliberate handball offence outside their own penalty area that denies a goal or an obvious goal-scoring opportunity is sent off. (Source 1, physical PDF page 164 | Source 2, physical PDF pages 109, 113)\n\nA defender other than the goalkeeper who commits a non-deliberate handball offence inside their own penalty area, resulting in a penalty kick being awarded, is cautioned. (Source 3, physical PDF page 164 | Source 4, physical PDF pages 109, 114)",
+          "citations": [
+            {
+              "id": "src-254597009b31b0cc602e",
+              "physical_pdf_pages": [
+                164
+              ]
+            },
+            {
+              "id": "src-cc82406728bb32ca4f78",
+              "physical_pdf_pages": [
+                109,
+                113
+              ]
+            },
+            {
+              "id": "src-c8bcb7bd63b4a7c6b6cb",
+              "physical_pdf_pages": [
+                164
+              ]
+            },
+            {
+              "id": "src-4e58b06066a9711eb638",
+              "physical_pdf_pages": [
+                109,
+                114
+              ]
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "status": "api_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "20",
+          "status": "api_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "21",
+          "status": "api_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "22",
+          "status": "api_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "23",
+          "status": "api_error",
+          "hit_at_5": true,
+          "all_evidence_at_5": true,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "24",
+          "status": "api_error",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "25",
+          "status": "api_error",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "26",
+          "status": "api_error",
+          "hit_at_5": false,
+          "all_evidence_at_5": false,
+          "citation_correct": false,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "27",
+          "status": "api_error",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "28",
+          "status": "api_error",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        },
+        {
+          "id": "29",
+          "status": "api_error",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "citations": []
+        }
+      ]
+    }
+  }
+}
