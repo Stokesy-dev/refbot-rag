@@ -110,9 +110,17 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None) ->
         upstream_code = getattr(error, "code", None)
         if not isinstance(upstream_code, str) or not re.fullmatch(r"[a-z0-9_]{1,64}", upstream_code):
             upstream_code = "unavailable"
+        causes = []
+        cause = error.__cause__
+        while cause is not None and len(causes) < 5:
+            cause_type = type(cause).__name__
+            errno = getattr(cause, "errno", None)
+            causes.append(f"{cause_type}({errno})" if isinstance(errno, int) else cause_type)
+            cause = cause.__cause__
         LOG.warning(
-            "Groq completion failed type=%s http_status=%s code=%s",
+            "Groq completion failed type=%s http_status=%s code=%s causes=%s",
             type(error).__name__, getattr(error, "status_code", None), upstream_code,
+            " > ".join(causes) or "none",
         )
         return Answer("api_error", f"Groq request failed ({type(error).__name__}). Please try again.")
     content = response.choices[0].message.content if response.choices else None
