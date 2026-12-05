@@ -74,7 +74,10 @@ class RefBotApiTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 502)
                 self.assertEqual(response.json()["status"], "service_error")
                 self.assertEqual(response.json()["sources"], [])
-        response = self.run_live(provider_error=GroqError("private upstream detail"))
+        with self.assertLogs("src.generator", level="WARNING") as logs:
+            response = self.run_live(provider_error=GroqError("private upstream detail"))
+        self.assertIn("Groq completion failed type=GroqError", logs.output[0])
+        self.assertNotIn("private upstream detail", logs.output[0])
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "service_error")
         self.assertNotIn("private upstream detail", response.text)
