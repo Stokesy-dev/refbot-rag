@@ -1,7 +1,10 @@
 """Evaluate RefBot against the bundled IFAB 2024/25 question set."""
 
 import argparse
+import hashlib
+import math
 import json
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -30,8 +33,9 @@ def evidence_matches(case, passages):
 
 
 def check_fixture(cases, metadata):
-    if len(cases) != 30 or len({case["id"] for case in cases}) != len(cases):
-        raise ValueError("Expected 30 unique evaluation cases.")
+    counts = Counter(bool(case["evidence"]) for case in cases)
+    if counts != {True: 26, False: 20} or len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("Expected 26 in-scope and 20 out-of-scope cases with unique IDs.")
     missing = [
         (case["id"], rule, page, excerpt)
         for case in cases
@@ -44,8 +48,9 @@ def check_fixture(cases, metadata):
         raise ValueError(f"Expected evidence missing from the index:\n{details}")
 
 
-def evaluate(cases, search, *, live=False, answerer=generate_answer):
+def evaluate(cases, search, *, live=False, answerer=generate_answer, request_interval=0, on_result=None):
     rows = []
+    next_request = 0.0
     for case in cases:
         hits = search(case["question"])
         matches = evidence_matches(case, hits)
@@ -58,6 +63,10 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer):
             "context_ids": [hit["id"] for hit in context],
         }
         if live:
+            delay = next_request - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            next_request = time.monotonic() + request_interval
             answer = answerer(case["question"], context)
             cited_matches = evidence_matches(case, answer.sources)
             relevant_ids = set().union(*cited_matches.values())
@@ -70,6 +79,8 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer):
                 if matches else None,
             )
         rows.append(row)
+        if on_result is not None:
+            on_result(row)
     return rows
 
 
@@ -95,7 +106,7 @@ def summarize(rows):
         }
     else:
         result["answer_correctness"] = None
-        result["answers_pending_human_grade"] = sum(
+        result["answers_pending_review"] = sum(
             type(row["answer_correct"]) is not bool for row in answered
         )
     statuses = Counter(row["status"] for row in rows)
@@ -105,34 +116,86 @@ def summarize(rows):
     return result
 
 
+
+def report_identity(index_dir, retrieval, live):
+    return {
+        "mode": "live" if live else "retrieval-only",
+        "model": GROQ_MODEL if live else None,
+        "index_sha256": hashlib.sha256((index_dir / "index.faiss").read_bytes()).hexdigest(),
+        "fixture_sha256": hashlib.sha256(QUESTIONS_PATH.read_bytes()).hexdigest(),
+        "retrieval": retrieval,
+    }
+
+
+def write_report(path, identity, cases, rows, api_error_attempts):
+    ordered = [rows[case["id"]] for case in cases if case["id"] in rows]
+    report = {
+        **identity,
+        "summary": summarize(ordered) if len(ordered) == len(cases) else None,
+        "api_error_attempts": api_error_attempts,
+        "pending_ids": [case["id"] for case in cases if case["id"] not in rows],
+        "results": ordered,
+    }
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index-dir", type=Path, default=SEMANTIC_INDEX_DIR)
     parser.add_argument("--retrieval", choices=["dense", "hybrid"], default="dense")
     parser.add_argument("--live", action="store_true", help="Call Groq for live answers.")
+    parser.add_argument("--request-interval", type=float, default=0,
+                        help="Minimum seconds between Groq requests during a live run.")
     parser.add_argument("--output", type=Path, help="Write a JSON report with per-question results.")
-    parser.add_argument("--score-report", type=Path, help="Score a live report after human grading.")
+    parser.add_argument("--resume", action="store_true", help="Retry API failures and pending cases in the live output.")
+    parser.add_argument("--score-report", type=Path, help="Score a complete live report after answer review.")
     args = parser.parse_args()
+    if not math.isfinite(args.request_interval) or args.request_interval < 0:
+        parser.error("--request-interval must be finite and nonnegative")
+    if args.resume and (not args.live or not args.output or not args.output.is_file()):
+        parser.error("--resume requires --live and an existing --output report")
     if args.score_report:
         report = json.loads(args.score_report.read_text(encoding="utf-8"))
-        summary = summarize(report["results"])
-        print(json.dumps(summary, indent=2))
+        if report.get("pending_ids"):
+            parser.error("The report has pending cases. Complete the live run before scoring.")
+        print(json.dumps(summarize(report["results"]), indent=2))
         return
     if args.live and (not GROQ_API_KEY or GROQ_API_KEY.startswith("your_")):
         parser.error("--live requires GROQ_API_KEY in the environment or .env")
+
     cases = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
     index, metadata = load_index(args.index_dir)
     check_fixture(cases, metadata)
-    model = get_embedding_model()
-    keywords = KeywordRanker(metadata) if args.retrieval == "hybrid" else None
-    rows = evaluate(cases, lambda query: retrieve(query, index, metadata, model, keywords=keywords),
-                    live=args.live)
-    summary = summarize(rows)
+    identity = report_identity(args.index_dir, args.retrieval, args.live)
+    rows = {}
+    api_error_attempts = {}
+    if args.resume:
+        report = json.loads(args.output.read_text(encoding="utf-8"))
+        if any(report.get(key) != value for key, value in identity.items()):
+            parser.error("The report must match the fixture, model, index and retrieval mode.")
+        rows = {row["id"]: row for row in report["results"]}
+        api_error_attempts = report["api_error_attempts"]
+
+    def save_row(row):
+        row_id = row["id"]
+        rows[row_id] = row
+        if row.get("status") == "api_error":
+            api_error_attempts.setdefault(row_id, []).append(row["answer"])
+        if args.output and args.live:
+            write_report(args.output, identity, cases, rows, api_error_attempts)
+
+    remaining = [case for case in cases if case["id"] not in rows or rows[case["id"]]["status"] == "api_error"]
+    if remaining:
+        model = get_embedding_model()
+        keywords = KeywordRanker(metadata) if args.retrieval == "hybrid" else None
+        evaluate(remaining, lambda query: retrieve(query, index, metadata, model, keywords=keywords),
+                 live=args.live, request_interval=args.request_interval, on_result=save_row)
+    summary = summarize(list(rows.values()))
     print(json.dumps(summary, indent=2))
-    if args.output:
-        report = {"mode": "live" if args.live else "retrieval-only", "model": GROQ_MODEL if args.live else None,
-                  "index": str(args.index_dir), "retrieval": args.retrieval, "summary": summary, "results": rows}
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.output and not args.live:
+        write_report(args.output, identity, cases, rows, api_error_attempts)
 
 
 if __name__ == "__main__":

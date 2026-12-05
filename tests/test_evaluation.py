@@ -1,4 +1,7 @@
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 import faiss
@@ -6,7 +9,7 @@ import numpy as np
 
 from src.generator import Answer, UNVERIFIED
 from src.retriever import KeywordRanker, retrieve
-from test_questions import evaluate, summarize
+from test_questions import evaluate, summarize, write_report
 
 
 def passage(id_, page, text):
@@ -49,6 +52,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(pending["parse_error"], 2)
         rows[0]["answer_correct"], rows[1]["answer_correct"] = True, False
         self.assertEqual(summarize(rows)["answer_correctness"], {"correct": 1, "total": 3})
+
+    def test_incomplete_checkpoint_has_pending_cases_and_no_score(self):
+        cases = [{"id": "01"}, {"id": "02"}]
+        row = {"id": "01", "status": "api_error"}
+        failures = {"01": ["rate limited"]}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "report.json"
+            write_report(path, {"mode": "live"}, cases, {"01": row}, failures)
+            result = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIsNone(result["summary"])
+            self.assertEqual(result["pending_ids"], ["02"])
+            self.assertEqual(result["results"], [row])
+            self.assertEqual(result["api_error_attempts"], failures)
 
     def test_hybrid_can_recall_keyword_match_without_changing_k(self):
         index = faiss.IndexFlatIP(2)
