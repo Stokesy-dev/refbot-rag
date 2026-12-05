@@ -1,0 +1,102 @@
+import json
+import unittest
+from unittest.mock import Mock, patch
+
+from fastapi.testclient import TestClient
+from groq import GroqError
+
+import api
+from src.generator import generate_answer
+
+
+class RefBotApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.http = TestClient(api.app)
+        _, indexed = api.rulebook_index()
+        cls.passage = next(source for source in indexed if source["id"] == "src-88ddb6cae200b40ff297")
+
+    def run_live(self, content=None, *, provider_error=None):
+        groq = Mock()
+        completion = groq.chat.completions.create
+        if provider_error:
+            completion.side_effect = provider_error
+        else:
+            completion.return_value.choices = [Mock(message=Mock(content=json.dumps(content)))]
+        with (
+            patch.object(api.config, "GROQ_API_KEY", "test-only"),
+            patch.object(api, "embedder"),
+            patch.object(api, "retrieve", return_value=[self.passage]) as search,
+            patch.object(api, "generate_answer", side_effect=lambda q, hits: generate_answer(q, hits, client=groq)),
+        ):
+            result = self.http.post("/api/ask", json={"question": "Can trying to play the ball lead to offside?"})
+        self.assertEqual(search.call_args.kwargs, {})
+        return result
+
+    def test_sample_source_and_cross_page_evidence_without_a_key(self):
+        with (
+            patch.object(api.config, "GROQ_API_KEY", None),
+            patch.object(api, "embedder") as model,
+            patch.object(api, "generate_answer") as generator,
+        ):
+            response = self.http.get("/api/samples")
+        self.assertEqual(response.status_code, 200)
+        throw_in, offside, unrelated = response.json()
+        self.assertEqual({row["mode"] for row in response.json()}, {"sample"})
+        self.assertEqual(throw_in["sources"][0]["pages"][0]["physical_page"], 131)
+        self.assertEqual([page["physical_page"] for page in offside["sources"][0]["pages"]], [99, 100])
+        self.assertEqual(unrelated["status"], "unsupported")
+        model.assert_not_called()
+        generator.assert_not_called()
+        pdf = self.http.get("/api/rulebook.pdf", headers={"Range": "bytes=0-4"})
+        self.assertEqual((pdf.status_code, pdf.content), (206, b"%PDF-"))
+
+    def test_live_gives_validated_pages_and_keeps_id_internal(self):
+        response = self.run_live({"status": "answered", "claims": [{
+            "text": "Clearly attempting to play a nearby ball can be an offence if it impacts an opponent.",
+            "citations": [{"id": self.passage["id"], "quote": "clearly attempting to play a ball"}],
+        }]})
+        self.assertEqual(response.status_code, 200)
+        answer = response.json()
+        self.assertEqual((answer["mode"], answer["edition"], answer["status"]), ("live", "IFAB 2024/25", "answered"))
+        self.assertNotIn(self.passage["id"], response.text)
+        pages = answer["sources"][0]["pages"]
+        self.assertEqual([p["physical_page"] for p in pages], [99, 100])
+        self.assertEqual(pages[1]["pdf_url"], "/api/rulebook.pdf#page=100")
+
+    def test_invalid_citations_and_api_failures_are_service_errors(self):
+        for citation in ({ "id": "unknown", "quote": "clearly attempting to play a ball" },
+                         { "id": self.passage["id"], "quote": "invented supporting quote" }):
+            with self.subTest(citation=citation):
+                response = self.run_live({"status": "answered", "claims": [{
+                    "text": "Invalid claim.", "citations": [citation],
+                }]})
+                self.assertEqual(response.status_code, 502)
+                self.assertEqual(response.json()["status"], "service_error")
+                self.assertEqual(response.json()["sources"], [])
+        response = self.run_live(provider_error=GroqError("private upstream detail"))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["status"], "service_error")
+        self.assertNotIn("private upstream detail", response.text)
+
+    def test_insufficient_evidence_has_a_distinct_status(self):
+        response = self.run_live({"status": "unsupported", "claims": []})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "unsupported")
+        self.assertEqual(response.json()["sources"], [])
+
+    def test_explicit_other_editions_are_rejected_without_a_model(self):
+        with patch.object(api, "embedder") as model:
+            for question in ("What are the current handball rules?", "Explain offside in 2025/2026.",
+                             "What is the keeper rule this season?"):
+                result = self.http.post("/api/ask", json={"question": question}).json()
+                self.assertEqual(result["status"], "unsupported")
+                self.assertIn("2024/25 only", result["answer"])
+        model.assert_not_called()
+
+    def test_no_key_and_bad_input_do_not_start_retrieval(self):
+        with patch.object(api.config, "GROQ_API_KEY", None), patch.object(api, "retrieve") as search:
+            self.assertEqual(self.http.post("/api/ask", json={"question": "   "}).status_code, 422)
+            self.assertEqual(self.http.post("/api/ask", json={"question": "x" * 601}).status_code, 422)
+            self.assertEqual(self.http.post("/api/ask", json={"question": "When is a goal scored?"}).status_code, 503)
+        search.assert_not_called()

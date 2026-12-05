@@ -1,6 +1,45 @@
 # RefBot — Football Laws of the Game Q&A
 
-RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer questions in Streamlit. It uses pdfplumber, all-MiniLM-L6-v2, FAISS and Groq's `qwen/qwen3.8-27b`.
+RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer football rules questions. It uses pdfplumber, all-MiniLM-L6-v2, FAISS and Groq's `qwen/qwen3.8-27b`.
+
+## Try the React web app locally
+
+The web app covers **IFAB 2024/25**. Explicit requests for current or different seasons receive an edition notice. **Sample Q&A** uses checked passages from the bundled rulebook and works without a Groq key. Enter a question and select **Ask RefBot** to use the live path. An answer includes expandable page excerpts and links to physical PDF pages.
+
+### Build and preview
+
+Use Python 3.11 and Node.js 24 or later. From the repository root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Open [the local web app](http://127.0.0.1:8000/). The checked-in indexes support the sample flow immediately. Add `GROQ_API_KEY` to `.env` and restart Uvicorn for live answers. During frontend development, run `npm --prefix frontend run dev` with Uvicorn still listening on port 8000. Vite proxies the API and PDF endpoints.
+
+```text
+Browser / React → FastAPI
+    ├── Sample Q&A → checked passages in the local FAISS metadata
+    ├── Live question → dense FAISS → Groq → server-side citation validation
+    └── Source link → bundled IFAB PDF at its physical page
+```
+
+The API exposes display numbers, physical pages and excerpts. Internal source IDs stay on the server. Insufficient evidence, invalid citations and upstream failures produce distinct API outcomes. The UI shows insufficient evidence separately from service errors.
+
+### Test
+
+```bash
+python -m unittest discover -s tests -v
+npm --prefix frontend run build
+```
+
+In a browser, open the offside sample and expand its source. Confirm that pages 99 and 100 have separate excerpts and PDF links. Try the unrelated question and ask a current-season question through the live form. With the key unset, a normal live question should show a service error while samples still load.
+
+The original Streamlit interface remains available with `streamlit run app.py`. The evaluation below retains the original 30 cases and adds 16 out-of-scope questions. Retrieval and live answer metrics use separate rubrics.
 
 ## How a question is answered
 

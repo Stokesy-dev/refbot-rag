@@ -6,3 +6,5 @@ groq
 python-dotenv
 streamlit
 scikit-learn
+fastapi
+uvicorn

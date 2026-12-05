@@ -1,0 +1,157 @@
+"""HTTP interface for the existing RefBot retrieval and citation pipeline."""
+
+import json
+import logging
+import re
+from functools import lru_cache
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from src import config
+from src.embeddings import get_embedding_model, load_index
+from src.generator import UNVERIFIED, Answer, generate_answer, parse_answer
+from src.retriever import retrieve
+
+
+EDITION = "IFAB 2024/25"
+DIST = config.ROOT_DIR / "frontend" / "dist"
+LOG = logging.getLogger(__name__)
+SEASON = re.compile(r"\b(20\d{2})\s*[/\-–]\s*(20\d{2}|\d{2})\b")
+CURRENT = re.compile(
+    r"\b(?:current|latest|newest|up[- ]to[- ]date)\s+(?:\w+\s+){0,2}"
+    r"(?:season|rules?|laws?|edition|rulebook)\b|"
+    r"\bcurrently\b|\bnow[?!. ]*$|\b(?:this (?:season|year)|as of (?:today|now)|nowadays|under today's rules|today's laws)\b",
+    re.IGNORECASE,
+)
+app = FastAPI(title="RefBot", version="1.0.0")
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=600, pattern=r"\S")
+
+
+@lru_cache(maxsize=1)
+def rulebook_index():
+    return load_index(config.SEMANTIC_INDEX_DIR)
+
+
+@lru_cache(maxsize=1)
+def embedder():
+    return get_embedding_model()
+
+
+def response_data(answer: Answer, *, mode: str):
+    # Passage IDs stay internal. The UI only receives validated page spans.
+    return {
+        "edition": EDITION,
+        "mode": mode,
+        "status": answer.status,
+        "answer": answer.text,
+        "sources": [
+            {
+                "number": number,
+                "law": source["law"],
+                "section": source["section"],
+                "pages": [
+                    {"physical_page": span["page_number"], "excerpt": span["text"],
+                     "pdf_url": f"/api/rulebook.pdf#page={span['page_number']}"}
+                    for span in source["spans"]
+                ],
+            }
+            for number, source in enumerate(answer.sources, 1)
+        ],
+    }
+
+
+def service_error(message: str, status_code=503, *, mode="live"):
+    return JSONResponse(response_data(Answer("service_error", message), mode=mode),
+                        status_code=status_code)
+
+
+def other_edition(question: str) -> bool:
+    return bool(CURRENT.search(question)) or any(
+        (start, end[-2:]) != ("2024", "25") for start, end in SEASON.findall(question)
+    )
+
+
+@app.post("/api/ask")
+def ask(body: Question):
+    question = body.question.strip()
+    if other_edition(question):
+        return response_data(Answer(
+            "unsupported",
+            "RefBot covers IFAB 2024/25 only. For a current or different season, consult that edition of the Laws.",
+        ), mode="live")
+    if not config.GROQ_API_KEY or config.GROQ_API_KEY.startswith("your_"):
+        return service_error("Live answers are unavailable. You can still open the sample Q&A.")
+    try:
+        index, passages = rulebook_index()
+        retrieved = retrieve(question, index, passages, embedder())
+        answer = generate_answer(f"Answer for {EDITION} only. Question: {question}", retrieved)
+    except Exception:
+        LOG.exception("RefBot retrieval or generation failed")
+        return service_error("The rulebook service is unavailable. Please try again.")
+    if answer.status == "parse_error":
+        return service_error("The answer did not pass citation validation. Please try again.", 502)
+    if answer.status == "api_error":
+        return service_error("The answer service is unavailable. Please try again.")
+    return response_data(answer, mode="live")
+
+
+@app.get("/api/samples")
+def samples():
+    cards = []
+    try:
+        _, passages = rulebook_index()
+        indexed = {passage["id"]: passage for passage in passages}
+        examples = [
+            (
+                "Can a goal be scored directly from a throw-in?",
+                "A goal cannot be scored directly from a throw-in. If it goes into the opponents’ goal, play restarts with a goal kick.",
+                "src-01ed2a5749d3bcc29bc7",
+                "A goal cannot be scored directly from a throw-in",
+            ),
+            (
+                "Can attempting to play a nearby ball be an offside offence?",
+                "Yes. For a player already in an offside position at their team-mate’s play or touch, clearly attempting to play a nearby ball can be an offence if that action impacts an opponent.",
+                "src-88ddb6cae200b40ff297",
+                "clearly attempting to play a ball which is close when this action impacts",
+            ),
+        ]
+        for question, text, source_id, quote in examples:
+            answer = parse_answer(json.dumps({
+                "status": "answered",
+                "claims": [{"text": text, "citations": [{"id": source_id, "quote": quote}]}],
+            }), [indexed[source_id]])
+            if answer.status != "answered":
+                raise ValueError("Sample citation could not be validated")
+            cards.append({"question": question, **response_data(answer, mode="sample")})
+    except (ValueError, KeyError, OSError):
+        LOG.exception("RefBot sample citation data is unavailable")
+        return service_error("The sample sources could not be loaded.", mode="sample")
+    cards.append({
+        "question": "What’s the recipe for stadium nachos?",
+        **response_data(Answer("unsupported", UNVERIFIED), mode="sample"),
+    })
+    return cards
+
+
+@app.get("/api/rulebook.pdf")
+def rulebook():
+    return FileResponse(config.PDF_PATH, media_type="application/pdf",
+                        filename="IFAB-Laws-of-the-Game-2024-25.pdf", content_disposition_type="inline")
+
+
+if (DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="web-assets")
+
+
+@app.get("/", include_in_schema=False)
+def web():
+    entry = DIST / "index.html"
+    if entry.is_file():
+        return FileResponse(entry, media_type="text/html")
+    return {"message": "Build the frontend with npm run build, or start Vite for development."}
