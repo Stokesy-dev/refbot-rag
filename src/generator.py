@@ -1,4 +1,6 @@
 import json
+import logging
+import re
 from dataclasses import dataclass
 
 from groq import Groq, GroqError
@@ -7,6 +9,7 @@ from src.chunking import count_tokens, normalize_excerpt
 from src.config import GROQ_API_KEY, GROQ_MODEL, TOP_K
 
 
+LOG = logging.getLogger(__name__)
 MAX_CONTEXT_TOKENS = 1500
 UNVERIFIED = "I couldn't verify this in the rulebook."
 
@@ -104,6 +107,13 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None) ->
             response_format={"type": "json_object"},
         )
     except GroqError as error:
+        upstream_code = getattr(error, "code", None)
+        if not isinstance(upstream_code, str) or not re.fullmatch(r"[a-z0-9_]{1,64}", upstream_code):
+            upstream_code = "unavailable"
+        LOG.warning(
+            "Groq completion failed type=%s http_status=%s code=%s",
+            type(error).__name__, getattr(error, "status_code", None), upstream_code,
+        )
         return Answer("api_error", f"Groq request failed ({type(error).__name__}). Please try again.")
     content = response.choices[0].message.content if response.choices else None
     return parse_answer(content, retrieved_chunks)
