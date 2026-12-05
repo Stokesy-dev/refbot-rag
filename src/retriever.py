@@ -1,5 +1,4 @@
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
 
 from src.config import TOP_K
 
@@ -8,6 +7,8 @@ class KeywordRanker:
     """Fit a lightweight lexical scorer over the same passages FAISS indexes."""
 
     def __init__(self, metadata):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
         self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", sublinear_tf=True)
         self.passages = self.vectorizer.fit_transform(chunk["text"] for chunk in metadata)
 

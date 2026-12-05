@@ -30,6 +30,10 @@ Browser / React → FastAPI
 
 The API exposes display numbers, physical pages and excerpts. Internal source IDs stay on the server. Insufficient evidence, invalid citations and upstream failures produce distinct API outcomes. The UI shows insufficient evidence separately from service errors.
 
+### Container hosting
+
+The root Dockerfile builds React and starts FastAPI on the hosting provider's `PORT` (default 10000). The container needs no Groq key for checked sample answers. For the retained Streamlit interface, override the container command with `streamlit run app.py --server.address=0.0.0.0 --server.port=10000`.
+
 ### Test
 
 ```bash

@@ -23,3 +23,7 @@ ENV/
 
 # Test output
 test_results.md
+
+.git/
+frontend/node_modules/
+frontend/dist/
