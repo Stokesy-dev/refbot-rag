@@ -5,12 +5,18 @@ from tempfile import TemporaryDirectory
 
 import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from typing import TYPE_CHECKING
 
 from src.config import EMBEDDING_MODEL
 
 
-def get_embedding_model() -> SentenceTransformer:
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
+
+
+def get_embedding_model() -> "SentenceTransformer":
+    from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer(EMBEDDING_MODEL)
 
 
