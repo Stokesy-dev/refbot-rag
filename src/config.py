@@ -18,7 +18,7 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 GROQ_MODEL = os.getenv("GROQ_MODEL") or "qwen/qwen3.8-27b"
 
 # API Keys
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip() or None
 
 # Parameters
 CHUNK_SIZE = 500

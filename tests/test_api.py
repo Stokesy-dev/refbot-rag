@@ -1,4 +1,6 @@
+import importlib
 import json
+import os
 import unittest
 from unittest.mock import Mock, patch
 
@@ -81,6 +83,23 @@ class RefBotApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "service_error")
         self.assertNotIn("private upstream detail", response.text)
+
+    def test_connection_logs_include_exception_types_without_messages(self):
+        error = GroqError("private upstream detail")
+        error.__cause__ = ConnectionRefusedError(111, "private transport detail")
+        with self.assertLogs("src.generator", level="WARNING") as logs:
+            response = self.run_live(provider_error=error)
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("causes=ConnectionRefusedError(111)", logs.output[0])
+        self.assertNotIn("private", logs.output[0])
+        self.assertNotIn("private", response.text)
+
+    def test_config_strips_surrounding_key_whitespace(self):
+        try:
+            with patch.dict(os.environ, {"GROQ_API_KEY": "  test-key\r\n"}):
+                self.assertEqual(importlib.reload(api.config).GROQ_API_KEY, "test-key")
+        finally:
+            importlib.reload(api.config)
 
     def test_insufficient_evidence_has_a_distinct_status(self):
         response = self.run_live({"status": "unsupported", "claims": []})
