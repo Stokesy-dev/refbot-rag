@@ -2031,7 +2031,29 @@
     },
     "new-hybrid": {
       "index_sha256": "d508158f0bcabc80e6d125565ce12c6513592c8db89c509895685e4c192839f2",
-      "summary": null,
+      "summary": {
+        "retrieval_hit_at_5": {
+          "correct": 21,
+          "total": 26
+        },
+        "all_evidence_at_5": {
+          "correct": 20,
+          "total": 26
+        },
+        "citation_accuracy": {
+          "correct": 17,
+          "total": 26
+        },
+        "refusal_accuracy": {
+          "correct": 20,
+          "total": 20
+        },
+        "answer_correctness": null,
+        "answers_pending_review": 5,
+        "api_error": 0,
+        "parse_error": 1,
+        "in_scope_refusals": 5
+      },
       "api_error_attempts": {
         "19": [
           "Groq request failed (RateLimitError). Please try again."
@@ -2067,25 +2089,7 @@
           "Groq request failed (RateLimitError). Please try again."
         ]
       },
-      "pending_ids": [
-        "30",
-        "31",
-        "32",
-        "33",
-        "34",
-        "35",
-        "36",
-        "37",
-        "38",
-        "39",
-        "40",
-        "41",
-        "42",
-        "43",
-        "44",
-        "45",
-        "46"
-      ],
+      "pending_ids": [],
       "cases": [
         {
           "id": "01",
@@ -2407,115 +2411,343 @@
         },
         {
           "id": "19",
-          "status": "api_error",
+          "status": "answered",
           "hit_at_5": true,
           "all_evidence_at_5": true,
           "citation_correct": false,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
-          "citations": []
+          "answer": "Using offensive, insulting or abusive language is a sending-off offence. (Source 1, physical PDF pages 109, 116 | Source 2, physical PDF pages 109, 113)\n\nOffensive, insulting or abusive language is punishable by a sending-off (red card). (Source 3, physical PDF page 177)",
+          "citations": [
+            {
+              "id": "src-763af954ad86a80cb72d",
+              "physical_pdf_pages": [
+                109,
+                116
+              ]
+            },
+            {
+              "id": "src-cc82406728bb32ca4f78",
+              "physical_pdf_pages": [
+                109,
+                113
+              ]
+            },
+            {
+              "id": "src-9f081d30948786caf316",
+              "physical_pdf_pages": [
+                177
+              ]
+            }
+          ]
         },
         {
           "id": "20",
-          "status": "api_error",
+          "status": "answered",
           "hit_at_5": true,
           "all_evidence_at_5": true,
-          "citation_correct": false,
+          "citation_correct": true,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
-          "citations": []
+          "answer": "If a defender starts holding an attacker outside the penalty area and continues holding inside the penalty area, the referee must award a penalty kick. (Source 1, physical PDF pages 109, 110)",
+          "citations": [
+            {
+              "id": "src-c554b7546aced1b280ce",
+              "physical_pdf_pages": [
+                109,
+                110
+              ]
+            }
+          ]
         },
         {
           "id": "21",
-          "status": "api_error",
+          "status": "answered",
           "hit_at_5": true,
           "all_evidence_at_5": true,
-          "citation_correct": false,
+          "citation_correct": true,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
-          "citations": []
+          "answer": "When three or more defending team players form a 'wall', all attacking team players must remain at least 1 m (1 yd) from the 'wall' until the ball is in play. (Source 1, physical PDF pages 121, 122)",
+          "citations": [
+            {
+              "id": "src-bb51c0aeb826316fa335",
+              "physical_pdf_pages": [
+                121,
+                122
+              ]
+            }
+          ]
         },
         {
           "id": "22",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": true,
           "all_evidence_at_5": false,
           "citation_correct": false,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         },
         {
           "id": "23",
-          "status": "api_error",
+          "status": "answered",
           "hit_at_5": true,
           "all_evidence_at_5": true,
-          "citation_correct": false,
+          "citation_correct": true,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
-          "citations": []
+          "answer": "If the ball enters the thrower's goal directly from a throw-in, a corner kick is awarded. (Source 1, physical PDF page 131)",
+          "citations": [
+            {
+              "id": "src-01ed2a5749d3bcc29bc7",
+              "physical_pdf_pages": [
+                131
+              ]
+            }
+          ]
         },
         {
           "id": "24",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": false,
           "all_evidence_at_5": false,
           "citation_correct": false,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         },
         {
           "id": "25",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": false,
           "all_evidence_at_5": false,
           "citation_correct": false,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         },
         {
           "id": "26",
-          "status": "api_error",
+          "status": "answered",
           "hit_at_5": false,
           "all_evidence_at_5": false,
           "citation_correct": false,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
-          "citations": []
+          "answer": "The referee makes the final decision after an on-field review. (Source 1, physical PDF page 148)\n\nThe referee makes the final decision based on their own perception and information from the VAR during a VAR-only review. (Source 1, physical PDF page 148)\n\nThe referee must show the TV signal immediately followed by the final decision at the end of both review processes. (Source 2, physical PDF page 148)",
+          "citations": [
+            {
+              "id": "src-939b8eb773bbb3e89616",
+              "physical_pdf_pages": [
+                148
+              ]
+            },
+            {
+              "id": "src-29d016e6cf6deb2c05a5",
+              "physical_pdf_pages": [
+                148
+              ]
+            }
+          ]
         },
         {
           "id": "27",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": null,
           "all_evidence_at_5": null,
           "citation_correct": null,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         },
         {
           "id": "28",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": null,
           "all_evidence_at_5": null,
           "citation_correct": null,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         },
         {
           "id": "29",
-          "status": "api_error",
+          "status": "unsupported",
           "hit_at_5": null,
           "all_evidence_at_5": null,
           "citation_correct": null,
           "answer_correct": null,
-          "answer": "Groq request failed (RateLimitError). Please try again.",
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "30",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "31",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "32",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "33",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "34",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "35",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "36",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "37",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "38",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "39",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "40",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "41",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "42",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "43",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "44",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "45",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
+          "citations": []
+        },
+        {
+          "id": "46",
+          "status": "unsupported",
+          "hit_at_5": null,
+          "all_evidence_at_5": null,
+          "citation_correct": null,
+          "answer_correct": null,
+          "answer": "I couldn't verify this in the rulebook.",
           "citations": []
         }
-      ]
+      ],
+      "resumed_date": "2026-12-07"
     }
   }
 }

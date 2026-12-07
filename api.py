@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from src import config
 from src.embeddings import get_embedding_model, load_index
 from src.generator import UNVERIFIED, Answer, generate_answer, parse_answer
-from src.retriever import retrieve
+from src.retriever import get_reranker, retrieve
 
 
 EDITION = "IFAB 2024/25"
@@ -89,7 +89,8 @@ def ask(body: Question):
         return service_error("Live answers are unavailable. You can still open the sample Q&A.")
     try:
         index, passages = rulebook_index()
-        retrieved = retrieve(question, index, passages, embedder())
+        search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
+        retrieved = retrieve(question, index, passages, embedder(), **search_options)
         answer = generate_answer(f"Answer for {EDITION} only. Question: {question}", retrieved)
     except Exception:
         LOG.exception("RefBot retrieval or generation failed")

@@ -77,3 +77,32 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(retrieve("flagpost", index, chunks, model, k=1)[0]["id"], "dense")
         hybrid = retrieve("flagpost", index, chunks, model, k=1, keywords=KeywordRanker(chunks))
         self.assertEqual([hit["id"] for hit in hybrid], ["lexical"])
+
+    def test_reranking_promotes_a_dense_candidate_and_keeps_citation_metadata(self):
+        index = faiss.IndexFlatIP(2)
+        index.add(np.array([[1, 0], [.9, 0], [.8, 0]], dtype="float32"))
+        chunks = [passage("first", 40, "first passage"),
+                  passage("second", 41, "second passage"),
+                  passage("third", 42, "third passage")]
+        model = Mock()
+        model.encode.return_value = [[1, 0]]
+        reranker = Mock()
+        reranker.predict.return_value = [0.1, 0.1, 0.9]
+
+        hits = retrieve("question", index, chunks, model, k=2, reranker=reranker)
+
+        self.assertEqual([hit["id"] for hit in hits], ["third", "first"])
+        self.assertEqual(hits[0]["spans"], chunks[2]["spans"])
+        self.assertAlmostEqual(hits[0]["score"], .8)
+        reranker.predict.assert_called_once_with(
+            [("question", chunk["text"]) for chunk in chunks], show_progress_bar=False,
+        )
+
+    def test_empty_index_skips_reranking(self):
+        index = faiss.IndexFlatIP(2)
+        model = Mock()
+        model.encode.return_value = [[1, 0]]
+        reranker = Mock()
+
+        self.assertEqual(retrieve("question", index, [], model, reranker=reranker), [])
+        reranker.predict.assert_not_called()

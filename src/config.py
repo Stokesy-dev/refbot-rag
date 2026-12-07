@@ -15,6 +15,10 @@ SEMANTIC_INDEX_DIR = INDEX_DIR / "semantic"
 
 # Models
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+RERANK_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+RERANK_CANDIDATES = 20
+RERANK_ENABLED = os.getenv("REFBOT_RERANK") == "1"
 GROQ_MODEL = os.getenv("GROQ_MODEL") or "qwen/qwen3.8-27b"
 
 # API Keys

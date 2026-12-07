@@ -76,6 +76,11 @@ function App() {
     return () => controller.abort();
   }, [sampleAttempt]);
 
+  const firstSample = samples[0];
+  const displayedResponse = response ?? (!loading && firstSample
+    ? { question: firstSample.question, result: firstSample }
+    : undefined);
+
   async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submitted = question.trim();
@@ -106,24 +111,16 @@ function App() {
       <section className="intro">
         <p className="edition">IFAB 2024/25</p>
         <h1>What do the<br className="title-break" /> Laws say?</h1>
-        <p className="intro-copy">Ask about the 2024/25 Laws of the Game and open the supporting passage in the rulebook.</p>
+        <p className="intro-copy">Try a sample to see an answer and open its supporting passage in the rulebook.</p>
       </section>
 
-      <form className="question-form" onSubmit={ask}>
-        <label htmlFor="question">Your question</label>
-        <textarea id="question" name="question" value={question} onChange={event => setQuestion(event.target.value)}
-          placeholder="When can a goalkeeper handle the ball?" rows={2} required maxLength={600} disabled={loading} />
-        <button className="primary" type="submit" disabled={loading || !question.trim()}>
-          {loading ? 'Checking rulebook…' : 'Ask RefBot'}
-        </button>
-      </form>
       <section className="samples" aria-labelledby="sample-title">
         <h2 id="sample-title">Sample Q&A</h2>
-        <p>Prewritten examples you can open without an API key.</p>
+        <p>Prewritten answers with sources from the 2024/25 rulebook.</p>
         <div className="sample-buttons">
           {samples.map(sample => (
             <button key={sample.question} type="button" disabled={loading}
-              aria-pressed={response?.result.mode === 'sample' && response.question === sample.question}
+              aria-pressed={displayedResponse?.result.mode === 'sample' && displayedResponse.question === sample.question}
               onClick={() => setResponse({ question: sample.question, result: sample })}>
               {sample.question}
             </button>
@@ -131,9 +128,20 @@ function App() {
           {sampleError && <button type="button" onClick={() => { setSampleError(false); setSampleAttempt(attempt => attempt + 1); }}>Retry samples</button>}
         </div>
       </section>
+      <details className="live-question">
+        <summary>Ask a live question</summary>
+        <form className="question-form" onSubmit={ask}>
+          <label htmlFor="question">Your question</label>
+          <textarea id="question" name="question" value={question} onChange={event => setQuestion(event.target.value)}
+            placeholder="When can a goalkeeper handle the ball?" rows={2} required maxLength={600} disabled={loading} />
+          <button className="primary" type="submit" disabled={loading || !question.trim()}>
+            {loading ? 'Checking rulebook…' : 'Ask RefBot'}
+          </button>
+        </form>
+      </details>
       <div aria-live="polite" aria-busy={loading}>
         {loading && <p className="loading" role="status">Searching the 2024/25 rulebook…</p>}
-        {response && <AnswerPanel key={`${response.result.mode}-${response.question}`} response={response} />}
+        {displayedResponse && <AnswerPanel key={`${displayedResponse.result.mode}-${displayedResponse.question}`} response={displayedResponse} />}
       </div>
     </main>
   );

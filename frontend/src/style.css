@@ -27,6 +27,8 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, summary:focus-vis
 h1 { margin: 0; font: 600 clamp(3.15rem, 8vw, 6rem)/.93 Georgia, serif; letter-spacing: -.065em; }
 .intro-copy { max-width: 34rem; margin: 1rem 0 0; line-height: 1.55; color: #47574c; }
 .question-form, .answer-panel { background: #fffef8; border: 1px solid #d1d8cf; border-radius: 1rem; padding: 1.35rem; }
+.live-question { margin: 0 0 1rem; }
+.live-question .question-form { margin-top: .75rem; }
 .question-form { display: grid; justify-items: start; gap: .7rem; }
 .question-form label { font-weight: 700; }
 textarea { width: 100%; display: block; padding: .82rem; background: #fafaf5; color: #182920; border: 1px solid #96a99b; border-radius: .55rem; resize: vertical; }

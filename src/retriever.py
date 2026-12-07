@@ -1,6 +1,15 @@
+from functools import lru_cache
+
 import numpy as np
 
-from src.config import TOP_K
+from src.config import RERANK_CANDIDATES, RERANK_MODEL, RERANK_REVISION, TOP_K
+
+
+@lru_cache(maxsize=1)
+def get_reranker():
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(RERANK_MODEL, revision=RERANK_REVISION, max_length=512, device="cpu")
 
 
 class KeywordRanker:
@@ -18,11 +27,17 @@ class KeywordRanker:
         return [int(idx) for idx in np.argsort(-scores, kind="stable")[:limit] if scores[idx] > 0]
 
 
-def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywords=None) -> list[dict]:
-    """Retrieve with cosine similarity, optionally fusing a TF-IDF ranking."""
+def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywords=None, reranker=None) -> list[dict]:
+    """Rank by dense similarity, TF-IDF fusion, or cross-encoder relevance."""
     if k <= 0:
         return []
-    candidate_count = max(k, 20) if keywords is not None else k
+    if keywords is not None and reranker is not None:
+        raise ValueError("Enable one alternative ranking at a time.")
+    candidate_count = k
+    if keywords is not None:
+        candidate_count = max(k, 20)
+    elif reranker is not None:
+        candidate_count = max(k, RERANK_CANDIDATES)
     vector = np.asarray(model.encode([query], normalize_embeddings=True), dtype="float32")
     scores, indices = index.search(vector, candidate_count)
     dense = {int(idx): float(score) for score, idx in zip(scores[0], indices[0]) if idx >= 0}
@@ -34,6 +49,13 @@ def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywor
             for rank, idx in enumerate(ranking, 1):
                 fused[idx] = fused.get(idx, 0) + 1 / (20 + rank)
         ranked = sorted(fused, key=fused.get, reverse=True)
+    elif reranker is not None and ranked:
+        pairs = [(query, metadata[idx]["text"]) for idx in ranked]
+        relevance = np.asarray(reranker.predict(pairs, show_progress_bar=False))
+        if relevance.shape != (len(ranked),) or not np.isfinite(relevance).all():
+            raise ValueError("Expected one finite reranking score per passage.")
+        order = np.argsort(-relevance, kind="stable")
+        ranked = [ranked[position] for position in order]
 
     return [
         {**metadata[idx], "score": dense[idx] if idx in dense else float(index.reconstruct(idx) @ vector[0])}
