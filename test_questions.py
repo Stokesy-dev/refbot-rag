@@ -9,10 +9,12 @@ from collections import Counter
 from pathlib import Path
 
 from src.chunking import normalize_excerpt
-from src.config import GROQ_API_KEY, GROQ_MODEL, SEMANTIC_INDEX_DIR, TOP_K
+from src.config import (
+    GROQ_API_KEY, GROQ_MODEL, RERANK_CANDIDATES, RERANK_MODEL, RERANK_REVISION, SEMANTIC_INDEX_DIR, TOP_K,
+)
 from src.embeddings import get_embedding_model, load_index
 from src.generator import generate_answer, select_context
-from src.retriever import KeywordRanker, retrieve
+from src.retriever import KeywordRanker, get_reranker, retrieve
 
 
 QUESTIONS_PATH = Path(__file__).parent / "eval" / "questions.json"
@@ -118,13 +120,18 @@ def summarize(rows):
 
 
 def report_identity(index_dir, retrieval, live):
-    return {
+    identity = {
         "mode": "live" if live else "retrieval-only",
         "model": GROQ_MODEL if live else None,
         "index_sha256": hashlib.sha256((index_dir / "index.faiss").read_bytes()).hexdigest(),
         "fixture_sha256": hashlib.sha256(QUESTIONS_PATH.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
+    if retrieval == "rerank":
+        identity["reranker"] = {
+            "model": RERANK_MODEL, "revision": RERANK_REVISION, "candidates": RERANK_CANDIDATES,
+        }
+    return identity
 
 
 def write_report(path, identity, cases, rows, api_error_attempts):
@@ -144,7 +151,7 @@ def write_report(path, identity, cases, rows, api_error_attempts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index-dir", type=Path, default=SEMANTIC_INDEX_DIR)
-    parser.add_argument("--retrieval", choices=["dense", "hybrid"], default="dense")
+    parser.add_argument("--retrieval", choices=["dense", "hybrid", "rerank"], default="dense")
     parser.add_argument("--live", action="store_true", help="Call Groq for live answers.")
     parser.add_argument("--request-interval", type=float, default=0,
                         help="Minimum seconds between Groq requests during a live run.")
@@ -190,7 +197,10 @@ def main():
     if remaining:
         model = get_embedding_model()
         keywords = KeywordRanker(metadata) if args.retrieval == "hybrid" else None
-        evaluate(remaining, lambda query: retrieve(query, index, metadata, model, keywords=keywords),
+        reranker = get_reranker() if args.retrieval == "rerank" else None
+        evaluate(remaining, lambda query: retrieve(
+            query, index, metadata, model, keywords=keywords, reranker=reranker,
+        ),
                  live=args.live, request_interval=args.request_interval, on_result=save_row)
     summary = summarize(list(rows.values()))
     print(json.dumps(summary, indent=2))

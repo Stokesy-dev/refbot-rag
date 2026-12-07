@@ -4,7 +4,7 @@ RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer 
 
 ## Try the React web app locally
 
-The web app covers **IFAB 2024/25**. Explicit requests for current or different seasons receive an edition notice. **Sample Q&A** uses checked passages from the bundled rulebook and works without a Groq key. Enter a question and select **Ask RefBot** to use the live path. An answer includes expandable page excerpts and links to physical PDF pages.
+The web app covers **IFAB 2024/25**. Explicit requests for current or different seasons receive an edition notice. **Sample Q&A** opens a labeled example on arrival and works without a Groq key. Expand **Ask a live question** to enter your own question and use the live service. An answer includes expandable page excerpts and links to physical PDF pages.
 
 ### Build and preview
 
@@ -41,7 +41,7 @@ python -m unittest discover -s tests -v
 npm --prefix frontend run build
 ```
 
-In a browser, open the offside sample and expand its source. Confirm that pages 99 and 100 have separate excerpts and PDF links. Try the unrelated question and ask a current-season question through the live form. With the key unset, a normal live question should show a service error while samples still load.
+In a browser, confirm the first sample answer appears with the live form collapsed. Open the offside sample and expand its source. Confirm that pages 99 and 100 have separate excerpts and PDF links. Try the unrelated question and ask a current-season question through the live form. With the key unset, a normal live question should show a service error while samples still load.
 
 The original Streamlit interface remains available with `streamlit run app.py`. The evaluation below retains the original 30 cases and adds 16 out-of-scope questions. Retrieval and live answer metrics use separate rubrics.
 
@@ -70,7 +70,7 @@ For live answers, copy `.env.example` to `.env`, set `GROQ_API_KEY`, and run `st
 
 ## Evaluation
 
-The structure change regressed dense hit rate from **20/26 to 19/26**. The live dense run still improved from **14/26 to 17/26** correct answers. Running each ranking against both indexes shows that the updated index also lost one hybrid hit, while gaining one case with all expected evidence. Hybrid improved both retrieval measures on each index. Each cell used the same five-passage and 1,500-token source-context limits.
+The structure change lowered hit at 5 by one question with each ranking. All-evidence at 5 held steady with dense retrieval and rose by one question with hybrid. Hybrid found at least one expected excerpt on two more questions per index. That small edge was consistent across these runs, and 26 questions are too few to establish that it generalizes. Dense FAISS remains the default. Each cell used the same five-passage and 1,500-token source-context limits.
 
 - **Original index, dense.** Hit at 5 was 20/26. All evidence at 5 was 17/26.
 - **Original index, hybrid.** Hit at 5 was 22/26. All evidence at 5 was 19/26.
@@ -79,16 +79,34 @@ The structure change regressed dense hit rate from **20/26 to 19/26**. The live 
 
 The fixture has 26 in-scope questions with expected answers, rule references and page-specific excerpts. The harness checks that each expected excerpt is present on the specified physical page in each index. The additional 20 out-of-scope questions cover unrelated topics, football facts outside the Laws, and requests that need a different rulebook, competition rules, or incident evidence. A hit at 5 requires at least one expected excerpt on the right page. All-evidence at 5 requires every expected excerpt.
 
+### Optional cross-encoder reranking
+
+Set `REFBOT_RERANK=1` to enable reranking for live questions in the React/FastAPI app. FAISS retrieves up to 20 candidates from the existing index. The local [MiniLM cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) scores each question and passage together before the API selects up to five passages within the same 1,500-token context budget. The first use downloads the pinned weights and initializes the CPU model. Reranking reuses the existing index and needs no additional API key. Live answers still need Groq.
+
+```bash
+REFBOT_RERANK=1 python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Run the retrieval-only comparison from the repository root without using Groq.
+
+```bash
+mkdir -p .venv/eval/reranking
+python test_questions.py --retrieval dense --output .venv/eval/reranking/dense.json
+python test_questions.py --retrieval rerank --output .venv/eval/reranking/rerank.json
+```
+
+On the updated index and 26 in-scope questions, reranking raised hit at 5 from **19/26 to 23/26** and all-evidence at 5 from **17/26 to 20/26**. Those counts held after applying the context budget. The four new hits covered the backpass, continued holding inside the penalty area, moving the corner flag, and who decides a VAR review. Median warm retrieval on the local Mac was **3.5 ms dense** and **275.6 ms reranked** across all 46 questions, excluding model load and Groq. Dense remains the default while the reranker’s effect on live answer accuracy and hosted performance is unmeasured.
+
 ### Live results
 
-All configurations used the hardened answer generator with Groq's `qwen/qwen3.8-27b`. The original-index runs use the old passage text and boundaries with the new citation metadata. Codex reviewed the generated answers against the fixture using the rubric below.
+All configurations used the hardened answer generator with Groq's `qwen/qwen3.8-27b`. The original-index runs use the old passage text and boundaries with the new citation metadata. The answer-correctness scores below are provisional Codex grades against the fixture rubric. Independent human grading of the 26 updated-index dense cases is pending. Citation coverage and refusal counts come from the harness.
 
-- **Original index, dense.** Correct answers **14/26**. Citation accuracy **12/26**. Out-of-scope refusals **20/20**. Zero API errors, two response-validation errors and six in-scope refusals.
-- **Original index, hybrid.** Correct answers **16/26**. Citation accuracy **13/26**. Out-of-scope refusals **20/20**. Zero API errors, three response-validation errors and three in-scope refusals.
-- **Updated index, dense.** Correct answers **17/26**. Citation accuracy **14/26**. Out-of-scope refusals **20/20**. Zero API errors, two response-validation errors and six in-scope refusals.
-- **Updated index, hybrid.** Live scores pending. Groq reached its 200,000-token daily limit after 18 case outcomes, including one response-validation error. Eleven additional cases hit the API limit and 17 were unattempted. The checkpoint keeps those categories separate.
+- **Original index, dense.** Codex-graded correct answers **14/26**. Citation accuracy **12/26**. Out-of-scope refusals **20/20**. Zero API errors, two response-validation errors and six in-scope refusals.
+- **Original index, hybrid.** Codex-graded correct answers **16/26**. Citation accuracy **13/26**. Out-of-scope refusals **20/20**. Zero API errors, three response-validation errors and three in-scope refusals.
+- **Updated index, dense.** Codex-graded correct answers **17/26**. Citation accuracy **14/26**. Out-of-scope refusals **20/20**. Zero API errors, two response-validation errors and six in-scope refusals.
+- **Updated index, hybrid.** Citation accuracy **17/26**. Out-of-scope refusals **20/20**. The December 7 resume completed all 46 cases with zero unresolved API errors, one response-validation error and five in-scope refusals. The attempt log retains the 11 previous API failures. Answer correctness remains unscored because five generated answers still lack a grade.
 
-The refusal result applies to this 20-question set. One failure across the complete runs was the cross-page penalty question. The answers omitted either the decision to retake after a goalkeeper's save or the warning for a first offence. Full case verdicts and recorded answers are in `eval/live-results.json`.
+The refusal result applies to this 20-question set. One failure in the three Codex-reviewed runs was the cross-page penalty question. The answers omitted either the decision to retake after a goalkeeper's save or the warning for a first offence. Full case verdicts and recorded answers are in `eval/live-results.json`.
 
 ### Reproduce the benchmark
 
@@ -124,7 +142,7 @@ python test_questions.py --live --resume --request-interval 12 --retrieval hybri
 - **Refusal accuracy (20 out-of-scope questions).** An explicit unsupported response earns one point. An answer or a failed request earns zero, even if the UI would display the same fallback after validation failure.
 - **Failures.** API errors, response parsing and validation errors, and in-scope refusals are reported separately. They earn zero for the applicable accuracy metrics and remain in their denominators.
 
-After reviewing the answers in each live report, rescore it with this command.
+For a human review, use a copy of the report and hide any existing grades while scoring. Preserve the original Codex grades so disagreements can be reported by case ID. After recording the human grades in your copy, rescore it with this command.
 
 ```bash
 python test_questions.py --score-report .venv/eval/live-new-hybrid.json

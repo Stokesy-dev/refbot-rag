@@ -18,7 +18,7 @@ class RefBotApiTests(unittest.TestCase):
         _, indexed = api.rulebook_index()
         cls.passage = next(source for source in indexed if source["id"] == "src-88ddb6cae200b40ff297")
 
-    def run_live(self, content=None, *, provider_error=None):
+    def run_live(self, content=None, *, provider_error=None, reranker=None):
         groq = Mock()
         completion = groq.chat.completions.create
         if provider_error:
@@ -27,13 +27,29 @@ class RefBotApiTests(unittest.TestCase):
             completion.return_value.choices = [Mock(message=Mock(content=json.dumps(content)))]
         with (
             patch.object(api.config, "GROQ_API_KEY", "test-only"),
+            patch.object(api.config, "RERANK_ENABLED", reranker is not None),
+            patch.object(api, "get_reranker", return_value=reranker) as load_reranker,
             patch.object(api, "embedder"),
             patch.object(api, "retrieve", return_value=[self.passage]) as search,
             patch.object(api, "generate_answer", side_effect=lambda q, hits: generate_answer(q, hits, client=groq)),
         ):
             result = self.http.post("/api/ask", json={"question": "Can trying to play the ball lead to offside?"})
-        self.assertEqual(search.call_args.kwargs, {})
+        if reranker is None:
+            load_reranker.assert_not_called()
+            self.assertEqual(search.call_args.kwargs, {})
+        else:
+            load_reranker.assert_called_once_with()
+            self.assertEqual(search.call_args.kwargs, {"reranker": reranker})
         return result
+
+    def test_live_api_passes_opt_in_reranker_and_validates_citations(self):
+        response = self.run_live({"status": "answered", "claims": [{
+            "text": "Clearly attempting to play a nearby ball can be an offence if it impacts an opponent.",
+            "citations": [{"id": self.passage["id"], "quote": "clearly attempting to play a ball"}],
+        }]}, reranker=Mock())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([page["physical_page"] for page in response.json()["sources"][0]["pages"]], [99, 100])
 
     def test_sample_source_and_cross_page_evidence_without_a_key(self):
         with (
