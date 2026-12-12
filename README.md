@@ -4,7 +4,7 @@ RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer 
 
 ## Try the React web app locally
 
-The web app covers **IFAB 2024/25**. Explicit requests for current or different seasons receive an edition notice. **Sample Q&A** opens a labeled example on arrival and works without a Groq key. Expand **Ask a live question** to enter your own question and use the live service. An answer includes expandable page excerpts and links to physical PDF pages.
+Browse 26 example rulings by topic, or press Ctrl/⌘ K to search them. Enter your own question on the home page and select **Ask RefBot** for a live answer. The app covers **IFAB 2024/25** and shows a notice for requests about other seasons. Source links open the physical PDF page. Saved and recent rulings stay in memory until reload.
 
 ### Build and preview
 
@@ -23,7 +23,7 @@ Open [the local web app](http://127.0.0.1:8000/). The checked-in indexes support
 
 ```text
 Browser / React → FastAPI
-    ├── Sample Q&A → checked passages in the local FAISS metadata
+    ├── Example rulings → bundled development questions and page excerpts
     ├── Live question → dense FAISS → Groq → server-side citation validation
     └── Source link → bundled IFAB PDF at its physical page
 ```
@@ -41,7 +41,7 @@ python -m unittest discover -s tests -v
 npm --prefix frontend run build
 ```
 
-In a browser, confirm the first sample answer appears with the live form collapsed. Open the offside sample and expand its source. Confirm that pages 99 and 100 have separate excerpts and PDF links. Try the unrelated question and ask a current-season question through the live form. With the key unset, a normal live question should show a service error while samples still load.
+With the Python environment activated, run `cd frontend && npx playwright install chromium && npm test` after building. Playwright starts FastAPI on port 18765 with live generation disabled. The suite exercises the real PDF and unavailable-service responses and simulates a successful live response.
 
 The original Streamlit interface remains available with `streamlit run app.py`. The evaluation below retains the original 30 cases and adds 16 out-of-scope questions. Retrieval and live answer metrics use separate rubrics.
 
@@ -162,4 +162,4 @@ npm --prefix frontend ci
 npm --prefix frontend run build
 ```
 
-The frontend build checks TypeScript and bundling. It does not exercise browser interactions.
+The frontend build checks TypeScript and bundling. CI also runs the desktop and mobile browser tests described above.

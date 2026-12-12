@@ -35,3 +35,9 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: frontend
+      - name: Check rulebook flows on desktop and mobile
+        run: npm test
+        working-directory: frontend

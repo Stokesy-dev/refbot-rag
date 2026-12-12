@@ -3,6 +3,8 @@ WORKDIR /web
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
+COPY eval/questions.json /eval/questions.json
+COPY data/index/semantic/chunks_metadata.json /data/index/semantic/chunks_metadata.json
 RUN npm run build
 
 FROM python:3.11-slim
