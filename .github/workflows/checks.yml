@@ -1,0 +1,37 @@
+name: RefBot checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install CPU dependencies and warm tokenizer cache
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt httpx
+          python -c 'import tiktoken; tiktoken.get_encoding("cl100k_base")'
+      - name: Test API, citations and evaluation without live inference
+        env:
+          HF_HUB_OFFLINE: '1'
+        run: python -m unittest discover -s tests -v
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
