@@ -147,8 +147,8 @@ function App() {
   );
 }
 
-// Prototype only. Compare a reader, split view and trace explorer against saved runs.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('variant')) {
+// Prototype branch only. Open the rulebook preview during development.
+if (import.meta.env.DEV) {
   location.replace('/inspector.prototype.html' + location.search);
 } else {
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
