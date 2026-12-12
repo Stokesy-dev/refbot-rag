@@ -87,12 +87,11 @@ def parse_answer(content: str, passages: list[dict]) -> Answer:
                 numbers = ", ".join(map(str, sorted(pages)))
                 labels.append(f"Source {sources[source_id][1]}, physical PDF {label} {numbers}")
             lines.append(f"{text.strip()} ({' | '.join(labels)})")
-        evidence = tuple(
-            dict(source, spans=[span for span in source["spans"]
-                                if span["page_number"] in cited_pages[source_id]])
-            for source_id, (source, _) in sources.items()
-        )
-        return Answer("answered", "\n\n".join(lines), evidence)
+        evidence = []
+        for source_id, (source, _) in sources.items():
+            spans = [span for span in source["spans"] if span["page_number"] in cited_pages[source_id]]
+            evidence.append(dict(source, spans=spans, text="\n".join(span["text"] for span in spans)))
+        return Answer("answered", "\n\n".join(lines), tuple(evidence))
     except (ValueError, TypeError, KeyError):
         return Answer("parse_error", UNVERIFIED)
 

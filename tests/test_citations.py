@@ -61,6 +61,7 @@ class CitationTests(unittest.TestCase):
         self.assertEqual(answer.status, "answered")
         self.assertEqual(len(answer.sources), 1)
         self.assertEqual(answer.sources[0]["spans"], self.passage["spans"][-1:])
+        self.assertEqual(answer.sources[0]["text"], self.passage["spans"][-1]["text"])
         self.assertIn("physical PDF page 98", answer.text)
 
         sent = client.chat.completions.create.call_args.kwargs["messages"][1]["content"]
