@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   PanelLeft,
+  Trophy,
   Moon,
   Sun,
   Search,
@@ -21,9 +22,11 @@ import {
 } from './rulings';
 import { Answer, Card, Home } from './Question';
 
+import { Practice } from './Practice';
 const navigation = [
   { name: 'Home', icon: House },
   { name: 'All questions', icon: BookOpen },
+  { name: 'Referee practice', icon: Trophy },
   { name: 'Recent', icon: History },
   { name: 'Saved', icon: Star },
 ];
@@ -236,6 +239,8 @@ function App() {
               browse={() => browse()}
               retry={() => submit(answer.question)}
             />
+          ) : page === 'Referee practice' ? (
+            <Practice />
           ) : page === 'Home' ? (
             <Home initial={draft} browse={browse} open={show} submit={submit} />
           ) : (

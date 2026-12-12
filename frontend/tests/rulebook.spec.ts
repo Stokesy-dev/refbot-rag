@@ -103,3 +103,51 @@ test('navigation toggle supports desktop collapse and mobile keyboard focus', as
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('practice scores once, cites the rule and retries only missed calls', async ({
+  page,
+}) => {
+  if (!(await page.locator('aside').isVisible()))
+    await page.getByLabel('Toggle navigation').click();
+  await page.locator('nav').getByText('Referee practice').click();
+  for (const [i, choice] of [0, 0, 2, 1, 2, 0, 1, 0].entries()) {
+    await page.locator('.option').nth(choice).click();
+    await expect(page.locator('.option').first()).toBeDisabled();
+    if (i === 0) {
+      await page.locator('summary').click();
+      await expect(page.locator('.cite a').first()).toHaveAttribute(
+        'href',
+        /rulebook.pdf#page=/,
+      );
+    }
+    await page.locator('.practice .primary').click();
+  }
+  await expect(page.locator('h1')).toHaveText('7 of 8 correct');
+  await page.getByText('Retry missed calls (1)').click();
+  await page.locator('.option').nth(1).click();
+  await page.getByText('See results').click();
+  await expect(page.locator('h1')).toHaveText('1 of 1 correct');
+});
+
+test('keyboard practice advances focus through each call and results', async ({
+  page,
+}) => {
+  if (!(await page.locator('aside').isVisible()))
+    await page.getByLabel('Toggle navigation').press('Enter');
+  await page.locator('nav').getByText('Referee practice').press('Enter');
+  for (let i = 0; i < 8; i++) {
+    await expect(page.locator('h1')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.answer')).toBeFocused();
+    if (i === 2)
+      await expect(page.locator('.answer')).toContainText(
+        'directly from a throw-in',
+      );
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.locator('h1')).toContainText('of 8 correct');
+});
