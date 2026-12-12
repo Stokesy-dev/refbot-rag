@@ -29,3 +29,27 @@ for mode in dense bm25 hybrid rerank; do
   python test_questions.py --holdout --retrieval "$mode" --output ".venv/eval/holdout-$mode.json"
 done
 ```
+
+## Additional development cases and local answer check
+
+The 12 diagnostic prompts add 10 answerable questions and two outside the Laws. This brings the three fixtures to 66 questions. Keep the eight held-out prompts separate. The diagnostic questions are development examples authored from the index, without independent grading.
+
+| Method | Original complete | Diagnostic complete |
+| --- | ---: | ---: |
+| Dense | 17/26 | 8/10 |
+| BM25 fusion | 21/26 | 7/10 |
+| Dense then rerank | 20/26 | 7/10 |
+| BM25 fusion then rerank | 19/26 | 7/10 |
+
+The combined method reranks the first 20 fused candidates. It recovered D03 (a defective ball at a throw-in) but lost D04 (permission to change the ball) relative to BM25. All four missed D02, which asks about a square pitch without naming the touchline or goal line. These results do not justify changing the serving default. Reproduce with the same environment as above.
+
+```sh
+for mode in dense bm25 rerank bm25-rerank; do
+  python test_questions.py --diagnostic --retrieval "$mode" --output ".venv/eval/diagnostic-$mode.json"
+done
+python test_questions.py --retrieval bm25-rerank --output .venv/eval/dev-combined.json
+```
+
+A separate local experiment replayed the saved dense holdout contexts through Ollama llama3.1:8b (46e0c10c039e) using the generator prompt, JSON mode and temperature zero. The local adapter routed the request to the Ollama chat completions endpoint. This was a one-off experiment outside the Groq CLI.
+
+Three of six in-scope answers passed the strict citation check (H02, H05, H06). H01 and H03 included extra sources. H04 lacked the expected defective-ball passage. The model refused H08 and answered H07 with a manufacturer name unsupported by its citation. No requests failed in this completed replay. Report out-of-scope answers separately from service or parsing errors. These counts do not measure semantic entailment, human-graded correctness or hosted model quality.
