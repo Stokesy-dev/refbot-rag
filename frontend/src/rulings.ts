@@ -39,7 +39,10 @@ export type Ruling = {
   }[];
 };
 export function topicFor(r: Ruling) {
-  const law = Number(r.sources[0]?.law.match(/^Law (\d+)/)?.[1] ?? 0);
+  const rule = r.sources[0]?.law ?? '';
+  const law = rule.startsWith('VAR protocol')
+    ? 0
+    : Number(rule.match(/^Law (\d+)/)?.[1]);
   return topics.find((t) => t.laws.includes(law));
 }
 export const examples: Ruling[] = __EXAMPLES__.map((x) => ({

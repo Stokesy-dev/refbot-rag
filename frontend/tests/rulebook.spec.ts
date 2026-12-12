@@ -75,4 +75,31 @@ test('live answers render separate PDF references', async ({ page }) => {
     'href',
     '/api/rulebook.pdf#page=100',
   );
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('Back', { exact: true }).click();
+  await page.getByText('Ask RefBot').click();
+  await expect(page.locator('main button[aria-pressed]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('navigation toggle supports desktop collapse and mobile keyboard focus', async ({
+  page,
+}, info) => {
+  const toggle = page.getByLabel('Toggle navigation');
+  await toggle.click();
+  if (info.project.name === 'desktop') {
+    await expect(page.locator('aside')).toBeHidden();
+    await toggle.click();
+    await expect(page.locator('aside')).toBeVisible();
+    return;
+  }
+  await expect(page.locator('aside .brand')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('aside .quick')).toBeFocused();
+  await expect(page.locator('.shell')).toHaveAttribute('inert', '');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });

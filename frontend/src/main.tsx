@@ -40,7 +40,29 @@ function App() {
   const request = useRef<AbortController | null>(null);
   const [dark, setDark] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const close = () => document.body.classList.remove('open');
+  const [mobile, setMobile] = useState(
+    () => matchMedia('(max-width:980px)').matches,
+  );
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const brand = useRef<HTMLButtonElement>(null);
+  const close = () => setDrawer(false);
+  useEffect(() => {
+    const media = matchMedia('(max-width:980px)');
+    const resize = () => {
+      setMobile(media.matches);
+      close();
+    };
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  useEffect(() => {
+    if (drawer) brand.current?.focus();
+    else if (document.activeElement?.closest('aside') && mobile)
+      toggle.current?.focus();
+  }, [drawer, mobile]);
+
   function back() {
     request.current?.abort();
     setPending('');
@@ -98,16 +120,16 @@ function App() {
           : examples.filter((r) => topicFor(r)?.name === page);
   const filtered = matches(list, query);
   const active = answer ? 'Ruling' : pending ? 'Checking rulebook' : page;
-  const isSaved = !!answer && saved.includes(answer);
+  const isSaved = !!answer && saved.some((x) => same(x, answer));
   const toggleMenu = () =>
-    document.body.classList.toggle(
-      matchMedia('(max-width:980px)').matches ? 'open' : 'collapsed',
-    );
+    mobile ? setDrawer(!drawer) : setCollapsed(!collapsed);
   return (
-    <>
+    <div
+      className={mobile ? (drawer ? 'open' : '') : collapsed ? 'collapsed' : ''}
+    >
       <button id="shade" aria-label="Close navigation" onClick={close} />
-      <aside>
-        <button className="brand" onClick={() => go('Home')}>
+      <aside id="navigation">
+        <button ref={brand} className="brand" onClick={() => go('Home')}>
           <svg
             width="29"
             height="29"
@@ -161,9 +183,15 @@ function App() {
           </a>
         </div>
       </aside>
-      <div className="shell">
+      <div className="shell" inert={drawer}>
         <header>
-          <button aria-label="Toggle navigation" onClick={toggleMenu}>
+          <button
+            ref={toggle}
+            aria-controls="navigation"
+            aria-expanded={mobile ? drawer : !collapsed}
+            aria-label="Toggle navigation"
+            onClick={toggleMenu}
+          >
             <PanelLeft />
           </button>
           <button className="mobile" onClick={() => go('Home')}>
@@ -200,7 +228,7 @@ function App() {
               save={() =>
                 setSaved((prev) =>
                   isSaved
-                    ? prev.filter((x) => x !== answer)
+                    ? prev.filter((x) => !same(x, answer))
                     : [answer, ...prev.filter((x) => !same(x, answer))],
                 )
               }
@@ -246,7 +274,7 @@ function App() {
           )}
         </main>
       </div>
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById('root')!).render(
