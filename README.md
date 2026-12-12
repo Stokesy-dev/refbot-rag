@@ -43,7 +43,7 @@ REFBOT_PROVIDER=ollama
 OLLAMA_MODEL=llama3.1:8b
 ```
 
-Both generation and claim review use the same model through the loopback endpoint `http://127.0.0.1:11434/api/chat`. Use a locally installed model with JSON support. RefBot never retries these requests through Groq. Start Python directly on the Ollama host because container loopback points inside the container. First-time installation, tokenizer data and embedding weights need network access. The optional reranker also needs its weights. Model inference can take longer than hosted generation.
+Both generation and claim review use the same model through the loopback endpoint `http://127.0.0.1:11434/api/chat`. Use a locally installed model with JSON support. RefBot rejects explicit cloud tags but cannot verify the destination of a custom model alias. Choose a model you have verified runs locally. RefBot never retries these requests through Groq. Start Python directly on the Ollama host because container loopback points inside the container. First-time installation, tokenizer data and embedding weights need network access. The optional reranker also needs its weights. Model inference can take longer than hosted generation.
 
 Try a live question and then a follow-up. If the relevant rule is absent from the retrieved passages, the answer can be withheld. Try `REFBOT_RERANK=1` for a different ranking. To run the live evaluation locally use `python test_questions.py --live --holdout --output .venv/ollama-holdout.json`. Keep provider reports separate. Resuming requires a matching provider and model.
 

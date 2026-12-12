@@ -24,10 +24,15 @@ def reply(payload):
 
 
 class OllamaTests(unittest.TestCase):
+    def apply_patch(self, patcher):
+        value = patcher.start()
+        self.addCleanup(patcher.stop)
+        return value
+
     def setUp(self):
-        self.enterContext(patch.multiple(config, PROVIDER="ollama", OLLAMA_MODEL="llama3.1:8b",
+        self.apply_patch(patch.multiple(config, PROVIDER="ollama", OLLAMA_MODEL="llama3.1:8b",
                                          GROQ_API_KEY=None))
-        self.groq = self.enterContext(patch("src.inference.Groq", side_effect=AssertionError))
+        self.groq = self.apply_patch(patch("src.inference.Groq", side_effect=AssertionError))
 
     def run_model(self, *outcomes):
         calls = []
