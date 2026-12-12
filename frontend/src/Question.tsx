@@ -201,22 +201,7 @@ export function Answer({
         <div className="answer" role="status">
           {r.answer}
         </div>
-        {r.sources.map((source) => (
-          <div className="cite" key={source.number}>
-            <b>
-              {r.mode === 'live' && 'Source ' + source.number + ' · '}
-              {source.law} {source.section}
-            </b>
-            {source.pages.map((p, i) => (
-              <div key={i}>
-                <a href={p.pdf_url} target="_blank" rel="noreferrer">
-                  PDF page {p.physical_page} ↗
-                </a>
-                <blockquote>{p.excerpt}</blockquote>
-              </div>
-            ))}
-          </div>
-        ))}
+        <Evidence r={r} />
       </div>
       <div className="actions">
         <button className="primary" onClick={browse}>
@@ -230,5 +215,29 @@ export function Answer({
         )}
       </div>
     </div>
+  );
+}
+
+export function Evidence({ r }: { r: Ruling }) {
+  return (
+    <>
+      {' '}
+      {r.sources.map((source) => (
+        <div className="cite" key={source.number}>
+          <b>
+            {r.mode === 'live' && 'Source ' + source.number + ' · '}
+            {source.law} {source.section}
+          </b>
+          {source.pages.map((p, i) => (
+            <div key={i}>
+              <a href={p.pdf_url} target="_blank" rel="noreferrer">
+                PDF page {p.physical_page} ↗
+              </a>
+              <blockquote>{p.excerpt}</blockquote>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
   );
 }
