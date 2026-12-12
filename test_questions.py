@@ -87,6 +87,8 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer, request_int
                                   all(cited_matches.values()) and cited_ids == relevant_ids)
                 if matches else None,
             )
+        if not rows:
+            row["first_request"] = True
         rows.append(row)
         if on_result is not None:
             on_result(row)
@@ -203,7 +205,7 @@ def main():
 
     def save_row(row):
         row_id = row["id"]
-        if row_id == remaining[0]["id"]:
+        if row.get("first_request"):
             row["first_request"] = True
             row["cold_ms"] = setup_ms + row["search_context_ms"]
         rows[row_id] = row

@@ -29,7 +29,7 @@ class BenchmarkTests(unittest.TestCase):
         hit = {"id": "x", "spans": [{"page_number": 1, "text": "quote"}]}
         with patch("test_questions.select_context", return_value=[]):
             rows = evaluate([case, case], lambda q: [hit])
-        rows[0].update(first_request=True, search_context_ms=500)
+        rows[0].update(search_context_ms=500)
         rows[1].update(search_context_ms=10)
         result = summarize(rows)
         self.assertEqual(result["all_evidence_at_5"]["correct"], 2)
