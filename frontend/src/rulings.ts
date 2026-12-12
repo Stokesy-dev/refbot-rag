@@ -104,13 +104,13 @@ export function matches(list: Ruling[], term: string) {
 export async function ask(
   question: string,
   signal: AbortSignal,
-  history:string[]=[],
+  history: string[] = [],
 ): Promise<Ruling> {
   try {
     const response = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question,history }),
+      body: JSON.stringify({ question, history }),
       signal,
     });
     const data = await response.json();
@@ -120,10 +120,11 @@ export async function ask(
       !Array.isArray(data.sources)
     )
       throw Error();
-    return { ...data, question,history, mode: 'live' };
+    return { ...data, question, history, mode: 'live' };
   } catch {
     return {
-      question,history,
+      question,
+      history,
       answer:
         'Could not reach RefBot. Please try again or browse the examples.',
       status: 'service_error',

@@ -30,13 +30,14 @@ const navigation = [
   { name: 'Recent', icon: History },
   { name: 'Saved', icon: Star },
 ];
-const identity=(r:Ruling)=>JSON.stringify([r.mode,r.history??[],r.question])
-const same=(a:Ruling,b:Ruling)=>identity(a)===identity(b)
+const identity = (r: Ruling) =>
+  JSON.stringify([r.mode, r.history ?? [], r.question]);
+const same = (a: Ruling, b: Ruling) => identity(a) === identity(b);
 function App() {
   const [page, setPage] = useState('Home');
   const [query, setQuery] = useState('');
   const [answer, setAnswer] = useState<Ruling>();
-  const [trail,setTrail]=useState<Ruling[]>([])
+  const [trail, setTrail] = useState<Ruling[]>([]);
   const [pending, setPending] = useState('');
   const [draft, setDraft] = useState('');
   const [recent, setRecent] = useState<Ruling[]>([]);
@@ -74,10 +75,10 @@ function App() {
     close();
     window.scrollTo(0, 0);
   }
-  function previous(){
-    back()
-    setAnswer(trail.at(-1))
-    setTrail(trail.slice(0,-1))
+  function previous() {
+    back();
+    setAnswer(trail.at(-1));
+    setTrail(trail.slice(0, -1));
   }
   function go(next: string, text = '') {
     back();
@@ -111,13 +112,13 @@ function App() {
     if (r.status === 'answered')
       setRecent((list) => [r, ...list.filter((x) => !same(x, r))].slice(0, 30));
   }
-  async function submit(text: string, history:string[]=[]) {
+  async function submit(text: string, history: string[] = []) {
     back();
-    if(!history.length)setDraft(text);
+    if (!history.length) setDraft(text);
     setPending(text);
     const controller = new AbortController();
     request.current = controller;
-    const result = await ask(text, controller.signal,history);
+    const result = await ask(text, controller.signal, history);
     if (!controller.signal.aborted) show(result);
   }
   const list =
@@ -245,11 +246,16 @@ function App() {
               key={identity(answer)}
               back={previous}
               browse={() => browse()}
-              retry={() => submit(answer.question,answer.history)}
-              follow={text=>{
-                setTrail([...trail.slice(-9),answer])
-                const history=answer.history??[]
-                submit(text,history.length?[history[0],answer.question]:[answer.question])
+              retry={() => submit(answer.question, answer.history)}
+              follow={(text) => {
+                setTrail([...trail.slice(-9), answer]);
+                const history = answer.history ?? [];
+                submit(
+                  text,
+                  history.length
+                    ? [history[0], answer.question]
+                    : [answer.question],
+                );
               }}
             />
           ) : page === 'Referee practice' ? (

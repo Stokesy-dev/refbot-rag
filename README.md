@@ -6,6 +6,10 @@ RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer 
 
 Browse 26 example rulings by topic, or press Ctrl/⌘ K to search them. Enter your own question on the home page and select **Ask RefBot** for a live answer. The app covers **IFAB 2024/25** and shows a notice for requests about other seasons. Source links open the physical PDF page. Saved and recent rulings stay in memory until reload.
 
+Use **Ask a follow-up** under an answer to keep the original question and the most recent question in context. Each turn searches the rulebook again. Only question text travels with the new request. The server does not store a conversation. Open a new example or go Home to change topics.
+
+**Referee practice** offers eight situations with feedback, source links and a retry round for missed calls. Leaving practice resets the round. Neither practice nor example browsing requires a key.
+
 ### Build and preview
 
 Use Python 3.11 and Node.js 24 or later. From the repository root:
