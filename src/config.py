@@ -28,3 +28,6 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip() or None
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
 TOP_K = 5
+
+PROVIDER = os.getenv("REFBOT_PROVIDER", "groq").strip().lower()
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b").strip()

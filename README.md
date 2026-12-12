@@ -1,6 +1,6 @@
 # RefBot — Football Laws of the Game Q&A
 
-RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer football rules questions. It uses pdfplumber, all-MiniLM-L6-v2, FAISS and Groq's `qwen/qwen3.8-27b`.
+RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer football rules questions. It uses pdfplumber, all-MiniLM-L6-v2, FAISS and either Ollama or Groq.
 
 ## Try the React web app locally
 
@@ -23,16 +23,33 @@ npm --prefix frontend run build
 python -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the local web app](http://127.0.0.1:8000/). The checked-in indexes support the sample flow immediately. Add `GROQ_API_KEY` to `.env` and restart Uvicorn for live answers. During frontend development, run `npm --prefix frontend run dev` with Uvicorn still listening on port 8000. Vite proxies the API and PDF endpoints.
+Open [the local web app](http://127.0.0.1:8000/). The checked-in indexes support the sample flow immediately. Choose a provider below and restart Uvicorn for live answers. During frontend development, run `npm --prefix frontend run dev` with Uvicorn still listening on port 8000. Vite proxies the API and PDF endpoints.
 
 ```text
 Browser / React → FastAPI
     ├── Example rulings → bundled development questions and page excerpts
-    ├── Live question → dense FAISS → Groq → server-side citation validation
+    ├── Live question → FAISS → Ollama or Groq → citation validation → claim review
     └── Source link → bundled IFAB PDF at its physical page
 ```
 
 The API exposes display numbers, physical pages and excerpts. Internal source IDs stay on the server. Insufficient evidence, invalid citations and upstream failures produce distinct API outcomes. The UI shows insufficient evidence separately from service errors.
+
+### Local answers with Ollama
+
+Start the Ollama desktop app or run `ollama serve`. Use `ollama list` to check for a local model. If needed, install the example model with `ollama pull llama3.1:8b`. Add these lines to the repository's untracked `.env` file and restart the Python server.
+
+```dotenv
+REFBOT_PROVIDER=ollama
+OLLAMA_MODEL=llama3.1:8b
+```
+
+Both generation and claim review use the same model through the loopback endpoint `http://127.0.0.1:11434/api/chat`. Use a locally installed model with JSON support. RefBot never retries these requests through Groq. Start Python directly on the Ollama host because container loopback points inside the container. First-time installation, tokenizer data and embedding weights need network access. The optional reranker also needs its weights. Model inference can take longer than hosted generation.
+
+Try a live question and then a follow-up. If the relevant rule is absent from the retrieved passages, the answer can be withheld. Try `REFBOT_RERANK=1` for a different ranking. To run the live evaluation locally use `python test_questions.py --live --holdout --output .venv/ollama-holdout.json`. Keep provider reports separate. Resuming requires a matching provider and model.
+
+### Hosted answers
+
+The default is `REFBOT_PROVIDER=groq`. Set `GROQ_API_KEY` in your deployment environment or local `.env`. The configured provider receives each live question, retained question context and retrieved text. Examples and referee practice work without either provider.
 
 ### Container hosting
 
@@ -54,7 +71,7 @@ The original Streamlit interface remains available with `streamlit run app.py`. 
 1. `src/pdf_loader.py` extracts text in PDF reading order and records each page's one-based position in the file. The tighter line tolerance keeps offset headings from merging with nearby bullets. The parser is designed for the bundled edition.
 2. `src/chunking.py` builds overlapping fixed windows or groups text by law, section and subheading. Structure-aware chunks carry governing headings and list lead-ins across splits. Both strategies keep the text from each physical PDF page and derive stable source IDs from the passage content and provenance.
 3. `src/embeddings.py` builds normalized FAISS vectors and checks that the index and its citation metadata match when loading. `src/retriever.py` ranks passages by cosine similarity. The evaluation also supports reciprocal rank fusion of FAISS and a TF-IDF unigram/bigram ranking.
-4. `src/generator.py` asks Groq to return claims with retrieved IDs and short verbatim supporting excerpts. Code checks the response structure, IDs and excerpts before resolving the citations to physical PDF pages. Each claim lists only the pages touched by its quotes. The sources drawer groups those pages across claims. Quotes matching different page ranges are rejected as ambiguous. When evidence is insufficient or validation fails, the app says “I couldn't verify this in the rulebook.” Printed page numbers are omitted. Live generation checks that each numeric value appears in the quotes for that claim. A second call to the same model reviews all claims against their individual quotes in one batch. Any negative verdict withholds the full answer. An unavailable or malformed review produces a service error. This adds inference time and consumes additional free quota. The reviewer can still make mistakes or reject a valid paraphrase. Historical live scores below predate this check. Examples require no model calls.
+4. `src/generator.py` asks the selected model to return claims with retrieved IDs and short verbatim supporting excerpts. Code checks the response structure, IDs and excerpts before resolving the citations to physical PDF pages. Each claim lists only the pages touched by its quotes. The sources drawer groups those pages across claims. Quotes matching different page ranges are rejected as ambiguous. When evidence is insufficient or validation fails, the app says “I couldn't verify this in the rulebook.” Printed page numbers are omitted. Live generation checks that each numeric value appears in the quotes for that claim. A second call to the same model reviews all claims against their individual quotes in one batch. Any negative verdict withholds the full answer. An unavailable or malformed review produces a service error. This adds inference time and uses additional quota on hosted models. The reviewer can still make mistakes or reject a valid paraphrase. Historical live scores below predate this check. Examples require no model calls.
 
 ## Setup and index rebuild
 
@@ -70,7 +87,7 @@ python -m unittest discover -s tests -v
 
 The builder uses `data/laws_of_the_game.pdf` and writes both FAISS indexes under `data/index/`. Rebuild if the app reports old or mismatched citation metadata. If native embedding threads crash on macOS, set `OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 TOKENIZERS_PARALLELISM=false` in the shell before building, evaluating or starting the app.
 
-For live answers, copy `.env.example` to `.env`, set `GROQ_API_KEY`, and run `streamlit run app.py`. Set `GROQ_MODEL` in `.env` if your Groq account needs a different chat model that supports JSON mode.
+For live answers, configure a provider as above and run `streamlit run app.py`. Set `GROQ_MODEL` in `.env` if your Groq account needs a different chat model that supports JSON mode.
 
 ## Evaluation
 
@@ -87,7 +104,7 @@ The fixture has 26 in-scope questions with expected answers, rule references and
 
 ### Optional cross-encoder reranking
 
-Set `REFBOT_RERANK=1` to enable reranking for live questions in the React/FastAPI app. FAISS retrieves up to 20 candidates from the existing index. The local [MiniLM cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) scores each question and passage together before the API selects up to five passages within the same 1,500-token context budget. The first use downloads the pinned weights and initializes the CPU model. Reranking reuses the existing index and needs no additional API key. Live answers still need Groq.
+Set `REFBOT_RERANK=1` to enable reranking for live questions in the React/FastAPI app. FAISS retrieves up to 20 candidates from the existing index. The local [MiniLM cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) scores each question and passage together before the API selects up to five passages within the same 1,500-token context budget. The first use downloads the pinned weights and initializes the CPU model. Reranking reuses the existing index and needs no additional API key. Live answers require a configured provider.
 
 ```bash
 REFBOT_RERANK=1 python -m uvicorn api:app --host 127.0.0.1 --port 8000

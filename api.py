@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src import config
+from src.inference import configuration_error
 from src.embeddings import get_embedding_model, load_index
 from src.generator import UNVERIFIED, Answer, generate_answer, parse_answer
 from src.retriever import get_reranker, retrieve
@@ -90,8 +91,8 @@ def ask(body: Question):
             "unsupported",
             "RefBot covers IFAB 2024/25 only. For a current or different season, consult that edition of the Laws.",
         ), mode="live")
-    if not config.GROQ_API_KEY or config.GROQ_API_KEY.startswith("your_"):
-        return service_error("Live answers are unavailable. You can still open the sample Q&A.")
+    if problem := configuration_error():
+        return service_error(problem)
     try:
         index, passages = rulebook_index()
         search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
@@ -110,7 +111,7 @@ def ask(body: Question):
     if answer.status == "parse_error":
         return service_error("The answer did not pass citation validation. Please try again.", 502)
     if answer.status == "api_error":
-        return service_error("The answer service is unavailable. Please try again.")
+        return service_error(answer.text if config.PROVIDER == "ollama" else "The answer service is unavailable. Please try again.")
     return response_data(answer, mode="live")
 
 

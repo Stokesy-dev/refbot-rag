@@ -11,7 +11,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'cd .. && python -m uvicorn api:app --host 127.0.0.1 --port 18765',
-    env: { GROQ_API_KEY: 'your_test_placeholder' },
+    env: { REFBOT_PROVIDER: 'groq', GROQ_API_KEY: 'your_test_placeholder' },
     url: 'http://127.0.0.1:18765',
     reuseExistingServer: false,
   },
