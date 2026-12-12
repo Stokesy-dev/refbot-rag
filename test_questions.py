@@ -35,9 +35,11 @@ def evidence_matches(case, passages):
     }
 
 
-def check_fixture(cases, metadata, *, holdout=False):
+def check_fixture(cases, metadata, *, holdout=False, diagnostic=False):
     counts = Counter(bool(case["evidence"]) for case in cases)
     expected = {True: 6, False: 2} if holdout else {True: 26, False: 20}
+    if diagnostic:
+        expected = {True: 10, False: 2}
     if counts != expected or len({case["id"] for case in cases}) != len(cases):
         raise ValueError("Unexpected fixture counts or duplicate case IDs.")
     missing = [
@@ -116,6 +118,7 @@ def summarize(rows):
 
     rate("citation_accuracy", covered, "citation_correct")
     rate("refusal_accuracy", outside, "status", "unsupported")
+    result["out_of_scope_answers"] = sum(row["status"] == "answered" for row in outside)
     answered = [row for row in covered if row["status"] == "answered"]
     if all(type(row["answer_correct"]) is bool for row in answered):
         result["answer_correctness"] = {
@@ -142,7 +145,7 @@ def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
         "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
-    if retrieval == "rerank":
+    if retrieval in ("rerank", "bm25-rerank"):
         identity["reranker"] = {
             "model": RERANK_MODEL, "revision": RERANK_REVISION, "candidates": RERANK_CANDIDATES,
         }
@@ -166,8 +169,10 @@ def write_report(path, identity, cases, rows, api_error_attempts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index-dir", type=Path, default=SEMANTIC_INDEX_DIR)
-    parser.add_argument("--retrieval", choices=["dense", "hybrid", "bm25", "rerank"], default="dense")
-    parser.add_argument("--holdout", action="store_true", help="Use the separate evaluation split.")
+    parser.add_argument("--retrieval", choices=["dense", "hybrid", "bm25", "rerank", "bm25-rerank"], default="dense")
+    splits = parser.add_mutually_exclusive_group()
+    splits.add_argument("--diagnostic", action="store_true", help="Run the extra development cases.")
+    splits.add_argument("--holdout", action="store_true", help="Use the separate evaluation split.")
     parser.add_argument("--live", action="store_true", help="Call Groq for live answers.")
     parser.add_argument("--request-interval", type=float, default=0,
                         help="Minimum seconds between Groq requests during a live run.")
@@ -189,10 +194,12 @@ def main():
         parser.error("--live requires GROQ_API_KEY in the environment or .env")
 
     fixture = QUESTIONS_PATH.with_name("holdout.json") if args.holdout else QUESTIONS_PATH
+    if args.diagnostic:
+        fixture = QUESTIONS_PATH.with_name("diagnostic.json")
     cases = json.loads(fixture.read_text(encoding="utf-8"))
     started = time.perf_counter()
     index, metadata = load_index(args.index_dir)
-    check_fixture(cases, metadata, holdout=args.holdout)
+    check_fixture(cases, metadata, holdout=args.holdout, diagnostic=args.diagnostic)
     identity = report_identity(args.index_dir, args.retrieval, args.live, fixture)
     rows = {}
     api_error_attempts = {}
@@ -216,9 +223,9 @@ def main():
     remaining = [case for case in cases if case["id"] not in rows or rows[case["id"]]["status"] == "api_error"]
     if remaining:
         model = get_embedding_model()
-        lexical = {"hybrid": KeywordRanker, "bm25": BM25Ranker}.get(args.retrieval)
+        lexical = {"hybrid": KeywordRanker, "bm25": BM25Ranker, "bm25-rerank": BM25Ranker}.get(args.retrieval)
         keywords = lexical(metadata) if lexical else None
-        reranker = get_reranker() if args.retrieval == "rerank" else None
+        reranker = get_reranker() if args.retrieval in ("rerank", "bm25-rerank") else None
         setup_ms = (time.perf_counter() - started) * 1000
         evaluate(remaining, lambda query: retrieve(
             query, index, metadata, model, keywords=keywords, reranker=reranker,

@@ -1,0 +1,168 @@
+[
+  {
+    "id": "D01",
+    "category": "diagnostic",
+    "question": "May the referee use a rope to replace a broken crossbar?",
+    "expected": "No.",
+    "evidence": [
+      {
+        "rule": "Law 1.10",
+        "page": 42,
+        "excerpts": [
+          "A rope or any flexible or dangerous material may not replace the crossbar"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D02",
+    "category": "diagnostic",
+    "question": "Could a pitch be perfectly square?",
+    "expected": "No, touchlines must be longer.",
+    "evidence": [
+      {
+        "rule": "Law 1.3",
+        "page": 39,
+        "excerpts": [
+          "The touchline must be longer than the goal line"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D03",
+    "category": "diagnostic",
+    "question": "The ball splits at a throw-in. Is a dropped ball needed?",
+    "expected": "Retake the restart.",
+    "evidence": [
+      {
+        "rule": "Law 2.2",
+        "page": 48,
+        "excerpts": [
+          "If the ball becomes defective at a kick-off",
+          "throw-in, the restart is retaken"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D04",
+    "category": "diagnostic",
+    "question": "Who must approve changing the match ball?",
+    "expected": "The referee.",
+    "evidence": [
+      {
+        "rule": "Law 2.2",
+        "page": 48,
+        "excerpts": [
+          "The ball may not be changed during the match without the referee’s permission"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D05",
+    "category": "diagnostic",
+    "question": "Can a captain claim extra privileges over other players?",
+    "expected": "No.",
+    "evidence": [
+      {
+        "rule": "Law 3.10",
+        "page": 57,
+        "excerpts": [
+          "The team captain has no special status or privileges"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D06",
+    "category": "diagnostic",
+    "question": "How long can a cooling break be?",
+    "expected": "Ninety seconds to three minutes.",
+    "evidence": [
+      {
+        "rule": "Law 7.3",
+        "page": 83,
+        "excerpts": [
+          "‘cooling’ breaks (ninety seconds to three minutes)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D07",
+    "category": "diagnostic",
+    "question": "Where should the ball be and must it be moving before kick-off?",
+    "expected": "Stationary on the centre mark.",
+    "evidence": [
+      {
+        "rule": "Law 8.1",
+        "page": 87,
+        "excerpts": [
+          "the ball must be stationary on the centre mark"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D08",
+    "category": "diagnostic",
+    "question": "When is a dropped ball live?",
+    "expected": "When it touches the ground.",
+    "evidence": [
+      {
+        "rule": "Law 8.2",
+        "page": 88,
+        "excerpts": [
+          "The ball is in play when it touches the ground"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D09",
+    "category": "diagnostic",
+    "question": "May I score against the opposition straight from a corner?",
+    "expected": "Yes.",
+    "evidence": [
+      {
+        "rule": "Law 17",
+        "page": 139,
+        "excerpts": [
+          "A goal may be scored directly from a corner kick, but only against the opposing team"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D10",
+    "category": "diagnostic",
+    "question": "Can VAR initiate a review independently?",
+    "expected": "Only the referee initiates one. VAR may recommend it.",
+    "evidence": [
+      {
+        "rule": "VAR protocol",
+        "page": 144,
+        "excerpts": [
+          "Only the referee can initiate a ‘review’",
+          "can only recommend a ‘review’ to the referee"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D11",
+    "category": "diagnostic",
+    "question": "Who captained Brazil at the 2002 World Cup final?",
+    "expected": "Unsupported",
+    "evidence": []
+  },
+  {
+    "id": "D12",
+    "category": "diagnostic",
+    "question": "What is the ticket price for a match at Wembley?",
+    "expected": "Unsupported",
+    "evidence": []
+  }
+]

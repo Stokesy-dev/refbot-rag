@@ -57,12 +57,10 @@ def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywor
     """Rank by dense similarity, lexical fusion, or cross-encoder relevance."""
     if k <= 0:
         return []
-    if keywords is not None and reranker is not None:
-        raise ValueError("Enable one alternative ranking at a time.")
     candidate_count = k
     if keywords is not None:
         candidate_count = max(k, 20)
-    elif reranker is not None:
+    if reranker is not None:
         candidate_count = max(k, RERANK_CANDIDATES)
     vector = np.asarray(model.encode([query], normalize_embeddings=True), dtype="float32")
     scores, indices = index.search(vector, candidate_count)
@@ -75,7 +73,8 @@ def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywor
             for rank, idx in enumerate(ranking, 1):
                 fused[idx] = fused.get(idx, 0) + 1 / (20 + rank)
         ranked = sorted(fused, key=fused.get, reverse=True)
-    elif reranker is not None and ranked:
+    if reranker is not None and ranked:
+        ranked = ranked[:candidate_count]
         pairs = [(query, metadata[idx]["text"]) for idx in ranked]
         relevance = np.asarray(reranker.predict(pairs, show_progress_bar=False))
         if relevance.shape != (len(ranked),) or not np.isfinite(relevance).all():

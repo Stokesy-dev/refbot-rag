@@ -48,6 +48,8 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(pending["all_evidence_at_5"], {"correct": 1, "total": 3})
         self.assertEqual(pending["citation_accuracy"], {"correct": 1, "total": 3})
         self.assertEqual(pending["refusal_accuracy"], {"correct": 1, "total": 3})
+        self.assertEqual(pending["out_of_scope_answers"], 0)
+        self.assertEqual(summarize(rows + [dict(rows[-1], status="answered")])["out_of_scope_answers"], 1)
         self.assertEqual(pending["api_error"], 1)
         self.assertEqual(pending["parse_error"], 2)
         rows[0]["answer_correct"], rows[1]["answer_correct"] = True, False
