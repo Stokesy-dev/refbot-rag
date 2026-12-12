@@ -1,8 +1,9 @@
 import streamlit as st
 
-from src.config import FIXED_INDEX_DIR, GROQ_MODEL, SEMANTIC_INDEX_DIR
+from src.config import FIXED_INDEX_DIR, PROVIDER, SEMANTIC_INDEX_DIR
 from src.embeddings import get_embedding_model, load_index
 from src.retriever import retrieve
+from src.inference import model_name
 from src.generator import generate_answer
 
 # Set Streamlit Page Configuration
@@ -53,7 +54,7 @@ with st.sidebar:
         selected_index_dir = SEMANTIC_INDEX_DIR
         
     st.markdown("---")
-    st.markdown(f"**LLM Engine:** `{GROQ_MODEL}` (Groq)")
+    st.markdown(f"**LLM Engine:** `{model_name()}` ({PROVIDER})")
     st.markdown("**Embeddings:** all-MiniLM-L6-v2")
     st.markdown("---")
     st.info("Ensure laws_of_the_game.pdf is in the `data/` folder and indexing is run before querying.")

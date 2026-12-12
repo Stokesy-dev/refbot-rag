@@ -10,12 +10,12 @@ from collections import Counter
 from functools import partial
 from pathlib import Path
 
-import httpx
-from groq import Groq
+from src import config
+from src.inference import configuration_error, model_name
 
 from src.chunking import normalize_excerpt
 from src.config import (
-    GROQ_API_KEY, GROQ_MODEL, RERANK_CANDIDATES, RERANK_MODEL, RERANK_REVISION, SEMANTIC_INDEX_DIR, TOP_K,
+    RERANK_CANDIDATES, RERANK_MODEL, RERANK_REVISION, SEMANTIC_INDEX_DIR, TOP_K,
 )
 from src.embeddings import get_embedding_model, load_index
 from src.generator import generate_answer, select_context
@@ -73,10 +73,7 @@ def request_pacer(interval):
 
 def evaluate(cases, search, *, live=False, answerer=None, request_interval=0, on_result=None):
     if live and answerer is None and request_interval:
-        hooks = {"request": [request_pacer(request_interval)]}
-        with httpx.Client(event_hooks=hooks, timeout=30) as transport:
-            client = Groq(api_key=GROQ_API_KEY, http_client=transport, timeout=30)
-            return _evaluate(cases, search, live, partial(generate_answer, client=client), on_result)
+        answerer = partial(generate_answer, before_request=request_pacer(request_interval))
     return _evaluate(cases, search, live, answerer or generate_answer, on_result)
 
 
@@ -161,12 +158,13 @@ def summarize(rows):
 def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
     identity = {
         "mode": "live" if live else "retrieval-only",
-        "model": GROQ_MODEL if live else None,
+        "model": model_name() if live else None,
         "index_sha256": hashlib.sha256((index_dir / "index.faiss").read_bytes()).hexdigest(),
         "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
     if live:
+        identity["provider"] = config.PROVIDER
         identity["verification"] = "claim-quotes-v1"
     if retrieval in ("rerank", "bm25-rerank"):
         identity["reranker"] = {
@@ -196,9 +194,9 @@ def main():
     splits = parser.add_mutually_exclusive_group()
     splits.add_argument("--diagnostic", action="store_true", help="Run the extra development cases.")
     splits.add_argument("--holdout", action="store_true", help="Use the separate evaluation split.")
-    parser.add_argument("--live", action="store_true", help="Call Groq for live answers.")
+    parser.add_argument("--live", action="store_true", help="Call the configured model for live answers.")
     parser.add_argument("--request-interval", type=float, default=0,
-                        help="Minimum seconds between Groq requests during a live run.")
+                        help="Minimum seconds between model requests during a live run.")
     parser.add_argument("--output", type=Path, help="Write a JSON report with per-question results.")
     parser.add_argument("--resume", action="store_true", help="Retry API failures and pending cases in the live output.")
     parser.add_argument("--score-report", type=Path, help="Score a complete live report after answer review.")
@@ -213,8 +211,8 @@ def main():
             parser.error("The report has pending cases. Complete the live run before scoring.")
         print(json.dumps(summarize(report["results"]), indent=2))
         return
-    if args.live and (not GROQ_API_KEY or GROQ_API_KEY.startswith("your_")):
-        parser.error("--live requires GROQ_API_KEY in the environment or .env")
+    if args.live and (problem := configuration_error()):
+        parser.error(problem)
 
     fixture = QUESTIONS_PATH.with_name("holdout.json") if args.holdout else QUESTIONS_PATH
     if args.diagnostic:

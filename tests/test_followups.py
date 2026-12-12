@@ -13,6 +13,7 @@ class FollowUpTests(unittest.TestCase):
     def test_only_questions_inform_new_search(self):
         with (
             patch.object(api.config, 'GROQ_API_KEY', 'test'),
+            patch.object(api.config, 'RERANK_ENABLED', False),
             patch.object(api, 'rulebook_index', return_value=(None, [])),
             patch.object(api, 'embedder'),
             patch.object(api, 'retrieve', side_effect=[['old'], ['new']]) as search,

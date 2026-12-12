@@ -135,6 +135,7 @@ class RefBotApiTests(unittest.TestCase):
                 self.assertIn("2024/25 only", result["answer"])
         model.assert_not_called()
 
+    @patch.object(api.config, "PROVIDER", "groq")
     def test_no_key_and_bad_input_do_not_start_retrieval(self):
         with patch.object(api.config, "GROQ_API_KEY", None), patch.object(api, "retrieve") as search:
             self.assertEqual(self.http.post("/api/ask", json={"question": "   "}).status_code, 422)
