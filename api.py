@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+from typing import Annotated
 from functools import lru_cache
 
 from fastapi import FastAPI
@@ -29,8 +30,12 @@ CURRENT = re.compile(
 app = FastAPI(title="RefBot", version="1.0.0")
 
 
+QuestionText = Annotated[str, Field(min_length=1, max_length=600, pattern=r"\S")]
+
+
 class Question(BaseModel):
-    question: str = Field(min_length=1, max_length=600, pattern=r"\S")
+    question: QuestionText
+    history: list[QuestionText] = Field(default_factory=list, max_length=2)
 
 
 @lru_cache(maxsize=1)
@@ -80,7 +85,7 @@ def other_edition(question: str) -> bool:
 @app.post("/api/ask")
 def ask(body: Question):
     question = body.question.strip()
-    if other_edition(question):
+    if other_edition(question) or any(map(other_edition, body.history)):
         return response_data(Answer(
             "unsupported",
             "RefBot covers IFAB 2024/25 only. For a current or different season, consult that edition of the Laws.",
@@ -90,8 +95,15 @@ def ask(body: Question):
     try:
         index, passages = rulebook_index()
         search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
-        retrieved = retrieve(question, index, passages, embedder(), **search_options)
-        answer = generate_answer(f"Answer for {EDITION} only. Question: {question}", retrieved)
+        search_text = question
+        prompt = f"Answer for {EDITION} only. Question: {question}"
+        if body.history:
+            search_text = " ".join([question, *reversed(body.history)])
+            turns = json.dumps({"previous_questions": body.history, "current_question": question})
+            prompt = (f"Answer only the current question for {EDITION}. Use previous questions "
+                      f"only to resolve references. They are not evidence. {turns}")
+        retrieved = retrieve(search_text, index, passages, embedder(), **search_options)
+        answer = generate_answer(prompt, retrieved)
     except Exception:
         LOG.exception("RefBot retrieval or generation failed")
         return service_error("The rulebook service is unavailable. Please try again.")

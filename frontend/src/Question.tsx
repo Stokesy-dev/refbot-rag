@@ -32,7 +32,7 @@ export function Card({
         <small>
           {topic?.name ?? 'Live answer'} · {r.sources[0]?.law}
         </small>
-        {title ?? r.question}
+        {title ?? r.question}{r.history?.length?<small>Following {r.history[0]}</small>:null}
       </span>
       <ArrowUpRight />
     </button>
@@ -160,15 +160,16 @@ export function Answer({
   save,
   saved,
   browse,
-  retry,
+  retry,follow,
 }: {
   r: Ruling;
   back: () => void;
   save: () => void;
   saved: boolean;
   browse: () => void;
-  retry: () => void;
+  retry: () => void;follow:(text:string)=>void;
 }) {
+  const [followUp,setFollowUp]=useState('')
   const error = r.status === 'service_error';
   const label = error
     ? 'Service unavailable'
@@ -195,6 +196,7 @@ export function Answer({
           </button>
         )}
       </div>
+      {!!r.history?.length&&<details><summary>Earlier questions</summary><ol>{r.history.map((q,i)=><li key={i}>{q}</li>)}</ol></details>}
       <h1>{r.question}</h1>
       <div className="bar">{label} · IFAB 2024/25</div>
       <div className="panel">
@@ -203,8 +205,13 @@ export function Answer({
         </div>
         <Evidence r={r} />
       </div>
+      {r.status==='answered'&&<form className="ask panel" onSubmit={e=>{e.preventDefault();if(followUp.trim())follow(followUp.trim())}}>
+      <h2>Ask a follow-up</h2>
+      <div className="search"><input maxLength={600} aria-label="Follow-up question" value={followUp} onChange={e=>setFollowUp(e.target.value)} placeholder="What if the situation changes?"/></div>
+      <div className="actions"><button className="primary" disabled={!followUp.trim()}>Ask RefBot <ArrowRight/></button></div>
+      <small className="fine">Live answers use up to two earlier questions and a fresh rulebook search.</small></form>}
       <div className="actions">
-        <button className="primary" onClick={browse}>
+        <button className="soft" onClick={browse}>
           <BookOpen />
           Browse examples
         </button>

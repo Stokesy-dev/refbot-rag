@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test'
+test('a follow-up uses prior questions only and Back restores the previous ruling',async({page})=>{
+ const requests:unknown[]=[]
+ await page.route('**/api/ask',route=>{
+ requests.push(route.request().postDataJSON())
+ return route.fulfill({json:{status:'answered',answer:'Fresh ruling',sources:[]}})
+ })
+ await page.goto('/')
+ await page.getByText('Can you be offside from a throw-in?').click()
+ const first=await page.locator('h1').innerText()
+ for(const question of ['And from a corner?','What about a free kick?','Why?']){
+ await page.getByLabel('Follow-up question').fill(question)
+ await page.getByText('Ask RefBot').click()
+ await expect(page.locator('h1')).toHaveText(question)
+ }
+ expect(requests).toEqual([{question:'And from a corner?',history:[first]},{question:'What about a free kick?',history:[first,'And from a corner?']},{question:'Why?',history:[first,'What about a free kick?']}])
+ await page.getByText('Back',{exact:true}).click()
+ await expect(page.locator('h1')).toHaveText('What about a free kick?')
+ await page.getByText('Browse examples').click()
+ await page.locator('.item').first().click()
+ await expect(page.getByText('Earlier questions')).toHaveCount(0)
+})
