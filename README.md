@@ -147,3 +147,17 @@ For a human review, use a copy of the report and hide any existing grades while 
 ```bash
 python test_questions.py --score-report .venv/eval/live-new-hybrid.json
 ```
+
+## Pull request checks
+
+Use Python 3.11 in a fresh virtual environment and Node 24. Installation and the first tokenizer download require internet access. Tests use the checked-in index and mocked inference. No Groq key is required.
+
+```sh
+python -m pip install -r requirements.txt httpx
+python -c 'import tiktoken; tiktoken.get_encoding("cl100k_base")'
+HF_HUB_OFFLINE=1 python -m unittest discover -s tests -v
+npm --prefix frontend ci
+npm --prefix frontend run build
+```
+
+The frontend build checks TypeScript and bundling. It does not exercise browser interactions.
