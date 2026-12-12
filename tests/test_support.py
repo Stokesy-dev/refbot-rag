@@ -1,9 +1,10 @@
 import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from groq import GroqError
 
+from test_questions import request_pacer
 from src.generator import generate_answer
 
 
@@ -43,3 +44,16 @@ class SupportTests(unittest.TestCase):
             with self.subTest(result=result):
                 answer, _ = self.run_review(["The logo is authorised."], result)
                 self.assertEqual(answer.status, "api_error")
+
+    def test_duplicate_verdict_cannot_override_rejection(self):
+        duplicate = Mock(choices=[Mock(message=Mock(content='{"1":false,"1":true}'))])
+        answer, _ = self.run_review(["The logo is authorised."], duplicate)
+        self.assertEqual(answer.status, "api_error")
+
+    def test_request_hook_spaces_generation_review_and_next_question(self):
+        pace = request_pacer(10)
+        with patch("test_questions.time.monotonic", side_effect=[1, 1, 4, 11, 18, 21]), \
+                patch("test_questions.time.sleep") as sleep:
+            for _ in range(3):
+                pace(None)
+            self.assertEqual([c.args[0] for c in sleep.call_args_list], [7, 3])

@@ -14,6 +14,13 @@ A general rule never establishes who participated in a specific historical event
 Return one JSON object such as {"1":true,"2":false}."""
 
 
+def unique_verdicts(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Repeated claim verdict")
+    return result
+
+
 def supported(claims, client):
     checks = {}
     for number, claim in enumerate(claims, 1):
@@ -32,7 +39,7 @@ def supported(claims, client):
     )
     if not response.choices:
         raise ValueError("Missing support review")
-    verdicts = json.loads(response.choices[0].message.content)
+    verdicts = json.loads(response.choices[0].message.content, object_pairs_hook=unique_verdicts)
     if (not isinstance(verdicts, dict) or verdicts.keys() != checks.keys()
             or any(type(value) is not bool for value in verdicts.values())):
         raise ValueError("Invalid support review")
