@@ -145,6 +145,8 @@ def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
         "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
+    if live:
+        identity["verification"] = "claim-quotes-v1"
     if retrieval in ("rerank", "bm25-rerank"):
         identity["reranker"] = {
             "model": RERANK_MODEL, "revision": RERANK_REVISION, "candidates": RERANK_CANDIDATES,

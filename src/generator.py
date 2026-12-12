@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from groq import Groq, GroqError
 
 from src.chunking import count_tokens, normalize_excerpt
+from src.support import supported
 from src.config import GROQ_API_KEY, GROQ_MODEL, TOP_K
 
 
@@ -122,7 +123,7 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None) ->
     prompt = (
         'Return JSON with "status" and "claims". Use only the supplied rulebook passages. '
         'For each factual claim emit {"text": "...", "citations": [{"id": "...", "quote": "..."}]}. '
-        'Use exact passage IDs and copy a short, exact supporting quote of at least three words from each passage. '
+        'Use exact passage IDs and copy exact supporting quotes of at least three words. Include all necessary conditions and use the same number format as the evidence. '
         'Put source information only in citations. '
         'Use status "answered" only if the evidence supports the full answer, including applicable '
         'conditions and exceptions. For insufficient evidence or an out-of-scope question, return '
@@ -157,4 +158,13 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None) ->
         )
         return Answer("api_error", f"Groq request failed ({type(error).__name__}). Please try again.")
     content = response.choices[0].message.content if response.choices else None
-    return parse_answer(content, retrieved_chunks)
+    answer = parse_answer(content, retrieved_chunks)
+    if answer.status != "answered":
+        return answer
+    try:
+        if not supported(json.loads(content)["claims"], client):
+            return Answer("unsupported", UNVERIFIED)
+    except (GroqError, ValueError, TypeError):
+        LOG.warning("Claim verification unavailable")
+        return Answer("api_error", "Evidence verification unavailable. Please try again.")
+    return answer
