@@ -21,6 +21,31 @@ class Answer:
     sources: tuple[dict, ...] = ()
 
 
+def quoted_pages(source, excerpt):
+    parts = []
+    offsets = []
+    cursor = 0
+    for span in source["spans"]:
+        part = normalize_excerpt(span["text"])
+        if part:
+            parts.append(part)
+            offsets.append((cursor, cursor + len(part), span["page_number"]))
+            cursor += len(part) + 1
+
+    text = " ".join(parts)
+    matches = set()
+    start = text.find(excerpt)
+    while start >= 0:
+        end = start + len(excerpt)
+        matches.add(tuple(page for left, right, page in offsets if left < end and right > start))
+        if len(matches) > 1:
+            raise ValueError("Ambiguous quote location")
+        start = text.find(excerpt, start + 1)
+    if not matches:
+        raise ValueError("Quote missing from page spans")
+    return matches.pop()
+
+
 def parse_answer(content: str, passages: list[dict]) -> Answer:
     by_id = {passage["id"]: passage for passage in passages}
     try:
@@ -34,6 +59,7 @@ def parse_answer(content: str, passages: list[dict]) -> Answer:
             raise ValueError
         lines = []
         sources = {}
+        cited_pages = {}
         for claim in claims:
             if not isinstance(claim, dict) or set(claim) != {"text", "citations"}:
                 raise ValueError
@@ -53,12 +79,19 @@ def parse_answer(content: str, passages: list[dict]) -> Answer:
                     raise ValueError
                 if source_id not in sources:
                     sources[source_id] = source, len(sources) + 1
-                pages = list(dict.fromkeys(span["page_number"] for span in source["spans"]))
+                citations.setdefault(source_id, set()).update(quoted_pages(source, excerpt))
+            labels = []
+            for source_id, pages in citations.items():
+                cited_pages.setdefault(source_id, set()).update(pages)
                 label = "page" if len(pages) == 1 else "pages"
-                numbers = ", ".join(map(str, pages))
-                citations[source_id] = f"Source {sources[source_id][1]}, physical PDF {label} {numbers}"
-            lines.append(f"{text.strip()} ({' | '.join(citations.values())})")
-        return Answer("answered", "\n\n".join(lines), tuple(source for source, _ in sources.values()))
+                numbers = ", ".join(map(str, sorted(pages)))
+                labels.append(f"Source {sources[source_id][1]}, physical PDF {label} {numbers}")
+            lines.append(f"{text.strip()} ({' | '.join(labels)})")
+        evidence = []
+        for source_id, (source, _) in sources.items():
+            spans = [span for span in source["spans"] if span["page_number"] in cited_pages[source_id]]
+            evidence.append(dict(source, spans=spans, text="\n".join(span["text"] for span in spans)))
+        return Answer("answered", "\n\n".join(lines), tuple(evidence))
     except (ValueError, TypeError, KeyError):
         return Answer("parse_error", UNVERIFIED)
 

@@ -113,19 +113,20 @@ def samples():
                 "Can a goal be scored directly from a throw-in?",
                 "A goal cannot be scored directly from a throw-in. If it goes into the opponents’ goal, play restarts with a goal kick.",
                 "src-01ed2a5749d3bcc29bc7",
-                "A goal cannot be scored directly from a throw-in",
+                ["A goal cannot be scored directly from a throw-in"],
             ),
             (
                 "Can attempting to play a nearby ball be an offside offence?",
                 "Yes. For a player already in an offside position at their team-mate’s play or touch, clearly attempting to play a nearby ball can be an offence if that action impacts an opponent.",
                 "src-88ddb6cae200b40ff297",
-                "clearly attempting to play a ball which is close when this action impacts",
+                ["A player in an offside position at the moment the ball is played",
+                 "clearly attempting to play a ball which is close when this action impacts"],
             ),
         ]
-        for question, text, source_id, quote in examples:
+        for question, text, source_id, quotes in examples:
             answer = parse_answer(json.dumps({
                 "status": "answered",
-                "claims": [{"text": text, "citations": [{"id": source_id, "quote": quote}]}],
+                "claims": [{"text": text, "citations": [{"id": source_id, "quote": quote} for quote in quotes]}],
             }), [indexed[source_id]])
             if answer.status != "answered":
                 raise ValueError("Sample citation could not be validated")

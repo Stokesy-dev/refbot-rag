@@ -49,7 +49,7 @@ class RefBotApiTests(unittest.TestCase):
         }]}, reranker=Mock())
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([page["physical_page"] for page in response.json()["sources"][0]["pages"]], [99, 100])
+        self.assertEqual([page["physical_page"] for page in response.json()["sources"][0]["pages"]], [100])
 
     def test_sample_source_and_cross_page_evidence_without_a_key(self):
         with (
@@ -79,8 +79,8 @@ class RefBotApiTests(unittest.TestCase):
         self.assertEqual((answer["mode"], answer["edition"], answer["status"]), ("live", "IFAB 2024/25", "answered"))
         self.assertNotIn(self.passage["id"], response.text)
         pages = answer["sources"][0]["pages"]
-        self.assertEqual([p["physical_page"] for p in pages], [99, 100])
-        self.assertEqual(pages[1]["pdf_url"], "/api/rulebook.pdf#page=100")
+        self.assertEqual([p["physical_page"] for p in pages], [100])
+        self.assertEqual(pages[0]["pdf_url"], "/api/rulebook.pdf#page=100")
 
     def test_invalid_citations_and_api_failures_are_service_errors(self):
         for citation in ({ "id": "unknown", "quote": "clearly attempting to play a ball" },
