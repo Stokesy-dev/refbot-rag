@@ -33,7 +33,9 @@ export function Card({
           {topic?.name ?? 'Live answer'} · {r.sources[0]?.law}
         </small>
         {title ?? r.question}
-        {r.history?.length ? <small>Following {r.history[0]}</small> : null}
+        {r.history?.length ? (
+          <small>Following {r.history.join(' → ')}</small>
+        ) : null}
       </span>
       <ArrowUpRight />
     </button>

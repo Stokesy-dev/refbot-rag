@@ -29,6 +29,7 @@ test('a follow-up uses prior questions only and Back restores the previous rulin
     },
     { question: 'Why?', history: [first, 'What about a free kick?'] },
   ]);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByText('Back', { exact: true }).click();
   await expect(page.locator('h1')).toHaveText('What about a free kick?');
   await page.getByText('Browse examples').click();
@@ -41,4 +42,14 @@ test('a follow-up uses prior questions only and Back restores the previous rulin
   await page.getByText('Ask RefBot').click();
   await expect(page.locator('h1')).toHaveText('Why?');
   expect(requests.at(-1)).toEqual({ question: 'Why?', history: [nextRoot] });
+
+  for (const name of ['Saved', 'Recent']) {
+    if (!(await page.locator('aside').isVisible()))
+      await page.getByLabel('Toggle navigation').click();
+    await page.locator('nav').getByText(name).click();
+    await page.getByLabel('Search questions').fill('offside free kick');
+    const card = page.locator('.item').filter({ hasText: 'Why?' });
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('What about a free kick?');
+  }
 });

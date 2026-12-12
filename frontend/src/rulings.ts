@@ -91,6 +91,7 @@ export function matches(list: Ruling[], term: string) {
   return list.filter((r) => {
     const text = [
       r.question,
+      ...(r.history ?? []),
       r.answer,
       topicFor(r)?.name,
       r.sources[0]?.law,
