@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Evidence } from './Question';
 import { examples } from './rulings';
@@ -6,6 +6,8 @@ import { examples } from './rulings';
 const scenarios = [
   {
     id: '20',
+    reason:
+      'The holding continued into the penalty area, so the restart is a penalty kick.',
     play: 'A defender grabs a striker’s shirt outside the penalty area. The defender keeps holding as both enter the box. You stop play. What’s the restart?',
     choices: [
       'Direct free kick outside the box',
@@ -16,6 +18,8 @@ const scenarios = [
   },
   {
     id: '23',
+    reason:
+      'A throw-in cannot score directly. If it enters the thrower’s own goal untouched, the opponents get a corner.',
     play: 'A player throws the ball back to their keeper. It goes straight into their own goal without a touch. Your call?',
     choices: [
       'Corner to the opponents',
@@ -26,6 +30,8 @@ const scenarios = [
   },
   {
     id: '13',
+    reason:
+      'Receiving the ball directly from a throw-in is an exception to the offside rule.',
     play: 'An attacker stands beyond the second-last defender and receives the ball directly from a teammate’s throw-in. What do you do?',
     choices: [
       'Award an indirect free kick',
@@ -36,18 +42,24 @@ const scenarios = [
   },
   {
     id: '15',
+    reason:
+      'A reckless tackle requires a caution. This player has no previous yellow card.',
     play: 'A player with no previous cautions makes a reckless tackle. There is no other offence. What disciplinary action do you take?',
     choices: ['Verbal warning', 'Yellow card', 'Red card'],
     correct: 1,
   },
   {
     id: '08',
+    reason:
+      'The ball went directly into goal after touching a match official. The goal does not count.',
     play: 'During open play a shot strikes you, the referee, and goes directly into the goal. How do you restart?',
     choices: ['Kick-off after awarding the goal', 'Goal kick', 'Dropped ball'],
     correct: 2,
   },
   {
     id: '04',
+    reason:
+      'Players must remove jewellery. Covering earrings with tape is not permitted.',
     play: 'During equipment inspection a player offers to tape over their earrings. What should you require?',
     choices: [
       'Remove the earrings',
@@ -58,6 +70,8 @@ const scenarios = [
   },
   {
     id: '24',
+    reason:
+      'The ball is in play once kicked and clearly moving. It need not leave the penalty area.',
     play: 'At a goal kick the ball is kicked and clearly moves to a teammate inside the penalty area. When is it in play?',
     choices: [
       'Only after leaving the area',
@@ -68,6 +82,8 @@ const scenarios = [
   },
   {
     id: '25',
+    reason:
+      'The corner flagpost must stay in place, even if it restricts the run-up.',
     play: 'The corner taker wants to pull out the flagpost to get a longer run-up. What do you tell them?',
     choices: [
       'Leave it in place',
@@ -92,6 +108,12 @@ export function Practice() {
   const score = answers.length - missed.length;
   const current = round[index];
   const pick = answers[index];
+  const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pick === undefined) heading.current?.focus();
+    else feedback.current?.focus();
+  }, [index, pick, round]);
   function restart(next: typeof scenarios) {
     setRound(next);
     setAnswers([]);
@@ -102,7 +124,7 @@ export function Practice() {
     return (
       <div className="page">
         <div className="bar">Referee practice · Round complete</div>
-        <h1>
+        <h1 ref={heading} tabIndex={-1}>
           {score} of {round.length} correct
         </h1>
         <p>
@@ -136,7 +158,9 @@ export function Practice() {
         max={round.length}
         aria-label="Calls made"
       />
-      <h1>{current.play}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {current.play}
+      </h1>
       <div className="stack">
         {current.choices.map((choice, i) => (
           <button
@@ -162,11 +186,11 @@ export function Practice() {
       {pick !== undefined && (
         <>
           <div className="panel">
-            <div className="answer" role="status">
+            <div className="answer" role="status" ref={feedback} tabIndex={-1}>
               {pick === current.correct
                 ? 'Correct call.'
                 : 'Correct call: ' + current.choices[current.correct] + '.'}
-              <p>{current.ruling.answer}</p>
+              <p>{current.reason}</p>
             </div>
             <details>
               <summary>Read the rule · {current.ruling.sources[0].law}</summary>

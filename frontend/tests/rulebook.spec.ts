@@ -128,3 +128,26 @@ test('practice scores once, cites the rule and retries only missed calls', async
   await page.getByText('See results').click();
   await expect(page.locator('h1')).toHaveText('1 of 1 correct');
 });
+
+test('keyboard practice advances focus through each call and results', async ({
+  page,
+}) => {
+  if (!(await page.locator('aside').isVisible()))
+    await page.getByLabel('Toggle navigation').press('Enter');
+  await page.locator('nav').getByText('Referee practice').press('Enter');
+  for (let i = 0; i < 8; i++) {
+    await expect(page.locator('h1')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.answer')).toBeFocused();
+    if (i === 2)
+      await expect(page.locator('.answer')).toContainText(
+        'directly from a throw-in',
+      );
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.locator('h1')).toContainText('of 8 correct');
+});
