@@ -70,6 +70,8 @@ For live answers, copy `.env.example` to `.env`, set `GROQ_API_KEY`, and run `st
 
 ## Evaluation
 
+See the [BM25 and held-out comparison](eval/benchmark.md) for the four retrieval methods, context coverage and latency measurements.
+
 The structure change lowered hit at 5 by one question with each ranking. All-evidence at 5 held steady with dense retrieval and rose by one question with hybrid. Hybrid found at least one expected excerpt on two more questions per index. That small edge was consistent across these runs, and 26 questions are too few to establish that it generalizes. Dense FAISS remains the default. Each cell used the same five-passage and 1,500-token source-context limits.
 
 - **Original index, dense.** Hit at 5 was 20/26. All evidence at 5 was 17/26.

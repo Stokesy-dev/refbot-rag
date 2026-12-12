@@ -27,8 +27,34 @@ class KeywordRanker:
         return [int(idx) for idx in np.argsort(-scores, kind="stable")[:limit] if scores[idx] > 0]
 
 
+class BM25Ranker:
+    """BM25 with positive IDF and binary query terms over the indexed chunks."""
+
+    def __init__(self, metadata):
+        from sklearn.feature_extraction.text import CountVectorizer
+
+        self.vectorizer = CountVectorizer(stop_words="english", dtype=np.float64)
+        counts = self.vectorizer.fit_transform(chunk["text"] for chunk in metadata)
+        lengths = np.asarray(counts.sum(axis=1)).ravel()
+        df = counts.getnnz(axis=0)
+        idf = np.log1p((len(metadata) - df + 0.5) / (df + 0.5))
+        k1, b = 1.2, 0.75
+        penalty = k1 * (1 - b + b * lengths / lengths.mean())
+        rows = np.repeat(np.arange(len(metadata)), np.diff(counts.indptr))
+        tf = counts.data
+        counts.data = idf[counts.indices] * tf * (k1 + 1) / (tf + penalty[rows])
+        self.weights = counts.tocsc()
+
+    def rank(self, query, limit):
+        terms = self.vectorizer.transform([query]).indices
+        if not len(terms):
+            return []
+        scores = np.asarray(self.weights[:, terms].sum(axis=1)).ravel()
+        return [int(i) for i in np.argsort(-scores, kind="stable")[:limit] if scores[i] > 0]
+
+
 def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywords=None, reranker=None) -> list[dict]:
-    """Rank by dense similarity, TF-IDF fusion, or cross-encoder relevance."""
+    """Rank by dense similarity, lexical fusion, or cross-encoder relevance."""
     if k <= 0:
         return []
     if keywords is not None and reranker is not None:

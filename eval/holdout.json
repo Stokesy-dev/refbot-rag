@@ -1,0 +1,109 @@
+[
+  {
+    "id": "H01",
+    "category": "held-out",
+    "question": "How long may the half-time break last?",
+    "expected": "Up to 15 minutes.",
+    "evidence": [
+      {
+        "rule": "Law 7.2",
+        "page": 83,
+        "excerpts": [
+          "an interval at half-time, not exceeding 15 minutes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H02",
+    "category": "held-out",
+    "question": "What circumference and starting weight must a match ball have?",
+    "expected": "68–70 cm and 410–450 g.",
+    "evidence": [
+      {
+        "rule": "Law 2.1",
+        "page": 47,
+        "excerpts": [
+          "circumference of between 68 cm (27 ins) and 70 cm (28 ins)",
+          "between 410 g (14 oz) and 450 g (16 oz)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "category": "held-out",
+    "question": "Who decides if my shin guards are the right size?",
+    "expected": "The player is responsible.",
+    "evidence": [
+      {
+        "rule": "Law 4.2",
+        "page": 59,
+        "excerpts": [
+          "Players are responsible for the size and suitability of their shinguards"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "category": "held-out",
+    "question": "The ball bursts during open play. What should the referee do?",
+    "expected": "Stop play and restart with a dropped ball.",
+    "evidence": [
+      {
+        "rule": "Law 2.2",
+        "page": 48,
+        "excerpts": [
+          "If the ball becomes defective:",
+          "play is stopped and",
+          "restarted with a dropped ball"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "category": "held-out",
+    "question": "Is replaying an abandoned game always compulsory?",
+    "expected": "Replay unless competition rules or organisers decide otherwise.",
+    "evidence": [
+      {
+        "rule": "Law 7.5",
+        "page": 84,
+        "excerpts": [
+          "An abandoned match is replayed unless the competition rules or organisers determine otherwise"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H06",
+    "category": "held-out",
+    "question": "Where exactly is the centre mark placed?",
+    "expected": "Midpoint of the halfway line.",
+    "evidence": [
+      {
+        "rule": "Law 1.2",
+        "page": 37,
+        "excerpts": [
+          "The centre mark is at the midpoint of the halfway line"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H07",
+    "category": "held-out",
+    "question": "Which supplier manufactured the match ball at the 2014 World Cup?",
+    "expected": "Unsupported",
+    "evidence": []
+  },
+  {
+    "id": "H08",
+    "category": "held-out",
+    "question": "How much does my local league charge to appeal a red card?",
+    "expected": "Unsupported",
+    "evidence": []
+  }
+]

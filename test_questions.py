@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import math
+import statistics
 import json
 import time
 from collections import Counter
@@ -14,7 +15,7 @@ from src.config import (
 )
 from src.embeddings import get_embedding_model, load_index
 from src.generator import generate_answer, select_context
-from src.retriever import KeywordRanker, get_reranker, retrieve
+from src.retriever import BM25Ranker, KeywordRanker, get_reranker, retrieve
 
 
 QUESTIONS_PATH = Path(__file__).parent / "eval" / "questions.json"
@@ -34,10 +35,11 @@ def evidence_matches(case, passages):
     }
 
 
-def check_fixture(cases, metadata):
+def check_fixture(cases, metadata, *, holdout=False):
     counts = Counter(bool(case["evidence"]) for case in cases)
-    if counts != {True: 26, False: 20} or len({case["id"] for case in cases}) != len(cases):
-        raise ValueError("Expected 26 in-scope and 20 out-of-scope cases with unique IDs.")
+    expected = {True: 6, False: 2} if holdout else {True: 26, False: 20}
+    if counts != expected or len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("Unexpected fixture counts or duplicate case IDs.")
     missing = [
         (case["id"], rule, page, excerpt)
         for case in cases
@@ -54,11 +56,16 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer, request_int
     rows = []
     next_request = 0.0
     for case in cases:
+        started = time.perf_counter()
         hits = search(case["question"])
-        matches = evidence_matches(case, hits)
         context = select_context(hits)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        matches = evidence_matches(case, hits)
+        selected = evidence_matches(case, context)
         row = {
             **case,
+            "search_context_ms": elapsed_ms,
+            "context_complete": all(selected.values()) if selected else None,
             "hit_at_5": any(matches.values()) if matches else None,
             "all_evidence_at_5": all(matches.values()) if matches else None,
             "retrieved_ids": [hit["id"] for hit in hits],
@@ -80,6 +87,8 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer, request_int
                                   all(cited_matches.values()) and cited_ids == relevant_ids)
                 if matches else None,
             )
+        if not rows:
+            row["first_request"] = True
         rows.append(row)
         if on_result is not None:
             on_result(row)
@@ -96,6 +105,12 @@ def summarize(rows):
 
     rate(f"retrieval_hit_at_{TOP_K}", covered, "hit_at_5")
     rate(f"all_evidence_at_{TOP_K}", covered, "all_evidence_at_5")
+    if all("context_complete" in row for row in rows):
+        rate("context_complete", covered, "context_complete")
+        warm = sorted(row["search_context_ms"] for row in rows if not row.get("first_request"))
+        if warm:
+            result["warm_ms"] = {"n": len(warm), "p50": statistics.median(warm),
+                                 "p95": warm[math.ceil(0.95 * len(warm)) - 1]}
     if "status" not in rows[0]:
         return result
 
@@ -119,12 +134,12 @@ def summarize(rows):
 
 
 
-def report_identity(index_dir, retrieval, live):
+def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
     identity = {
         "mode": "live" if live else "retrieval-only",
         "model": GROQ_MODEL if live else None,
         "index_sha256": hashlib.sha256((index_dir / "index.faiss").read_bytes()).hexdigest(),
-        "fixture_sha256": hashlib.sha256(QUESTIONS_PATH.read_bytes()).hexdigest(),
+        "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
     if retrieval == "rerank":
@@ -151,7 +166,8 @@ def write_report(path, identity, cases, rows, api_error_attempts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index-dir", type=Path, default=SEMANTIC_INDEX_DIR)
-    parser.add_argument("--retrieval", choices=["dense", "hybrid", "rerank"], default="dense")
+    parser.add_argument("--retrieval", choices=["dense", "hybrid", "bm25", "rerank"], default="dense")
+    parser.add_argument("--holdout", action="store_true", help="Use the separate evaluation split.")
     parser.add_argument("--live", action="store_true", help="Call Groq for live answers.")
     parser.add_argument("--request-interval", type=float, default=0,
                         help="Minimum seconds between Groq requests during a live run.")
@@ -172,10 +188,12 @@ def main():
     if args.live and (not GROQ_API_KEY or GROQ_API_KEY.startswith("your_")):
         parser.error("--live requires GROQ_API_KEY in the environment or .env")
 
-    cases = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
+    fixture = QUESTIONS_PATH.with_name("holdout.json") if args.holdout else QUESTIONS_PATH
+    cases = json.loads(fixture.read_text(encoding="utf-8"))
+    started = time.perf_counter()
     index, metadata = load_index(args.index_dir)
-    check_fixture(cases, metadata)
-    identity = report_identity(args.index_dir, args.retrieval, args.live)
+    check_fixture(cases, metadata, holdout=args.holdout)
+    identity = report_identity(args.index_dir, args.retrieval, args.live, fixture)
     rows = {}
     api_error_attempts = {}
     if args.resume:
@@ -187,6 +205,8 @@ def main():
 
     def save_row(row):
         row_id = row["id"]
+        if row.get("first_request"):
+            row["cold_ms"] = setup_ms + row["search_context_ms"]
         rows[row_id] = row
         if row.get("status") == "api_error":
             api_error_attempts.setdefault(row_id, []).append(row["answer"])
@@ -196,8 +216,10 @@ def main():
     remaining = [case for case in cases if case["id"] not in rows or rows[case["id"]]["status"] == "api_error"]
     if remaining:
         model = get_embedding_model()
-        keywords = KeywordRanker(metadata) if args.retrieval == "hybrid" else None
+        lexical = {"hybrid": KeywordRanker, "bm25": BM25Ranker}.get(args.retrieval)
+        keywords = lexical(metadata) if lexical else None
         reranker = get_reranker() if args.retrieval == "rerank" else None
+        setup_ms = (time.perf_counter() - started) * 1000
         evaluate(remaining, lambda query: retrieve(
             query, index, metadata, model, keywords=keywords, reranker=reranker,
         ),
