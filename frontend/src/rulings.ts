@@ -26,6 +26,7 @@ export const topics = [
   { name: 'VAR', icon: Video, color: '#aae4c4', laws: [0] },
 ];
 export type Ruling = {
+  history?: string[];
   exampleId?: string;
   question: string;
   answer: string;
@@ -90,6 +91,7 @@ export function matches(list: Ruling[], term: string) {
   return list.filter((r) => {
     const text = [
       r.question,
+      ...(r.history ?? []),
       r.answer,
       topicFor(r)?.name,
       r.sources[0]?.law,
@@ -103,12 +105,13 @@ export function matches(list: Ruling[], term: string) {
 export async function ask(
   question: string,
   signal: AbortSignal,
+  history: string[] = [],
 ): Promise<Ruling> {
   try {
     const response = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, history }),
       signal,
     });
     const data = await response.json();
@@ -118,10 +121,11 @@ export async function ask(
       !Array.isArray(data.sources)
     )
       throw Error();
-    return { ...data, question, mode: 'live' };
+    return { ...data, question, history, mode: 'live' };
   } catch {
     return {
       question,
+      history,
       answer:
         'Could not reach RefBot. Please try again or browse the examples.',
       status: 'service_error',
