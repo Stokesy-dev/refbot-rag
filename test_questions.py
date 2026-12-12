@@ -206,7 +206,6 @@ def main():
     def save_row(row):
         row_id = row["id"]
         if row.get("first_request"):
-            row["first_request"] = True
             row["cold_ms"] = setup_ms + row["search_context_ms"]
         rows[row_id] = row
         if row.get("status") == "api_error":
