@@ -24,7 +24,10 @@ class RefBotApiTests(unittest.TestCase):
         if provider_error:
             completion.side_effect = provider_error
         else:
-            completion.return_value.choices = [Mock(message=Mock(content=json.dumps(content)))]
+            completion.side_effect = [
+                Mock(choices=[Mock(message=Mock(content=json.dumps(content)))]),
+                Mock(choices=[Mock(message=Mock(content='{"1":true}'))]),
+            ]
         with (
             patch.object(api.config, "GROQ_API_KEY", "test-only"),
             patch.object(api.config, "RERANK_ENABLED", reranker is not None),

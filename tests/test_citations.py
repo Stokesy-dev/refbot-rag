@@ -55,7 +55,10 @@ class CitationTests(unittest.TestCase):
                 {"text": "A named exception applies.", "citations": [self.citation]},
             ],
         })
-        client.chat.completions.create.return_value.choices = [Mock(message=Mock(content=content))]
+        client.chat.completions.create.side_effect = [
+            Mock(choices=[Mock(message=Mock(content=content))]),
+            Mock(choices=[Mock(message=Mock(content='{"1":true}'))]),
+        ]
         unused = {**self.passage, "id": "unused"}
         answer = generate_answer("When does it apply?", [self.passage, unused], client=client)
         self.assertEqual(answer.status, "answered")
@@ -64,7 +67,7 @@ class CitationTests(unittest.TestCase):
         self.assertEqual(answer.sources[0]["text"], self.passage["spans"][-1]["text"])
         self.assertIn("physical PDF page 98", answer.text)
 
-        sent = client.chat.completions.create.call_args.kwargs["messages"][1]["content"]
+        sent = client.chat.completions.create.call_args_list[0].kwargs["messages"][1]["content"]
         self.assertIn(self.passage["id"], sent)
 
     def test_quote_crossing_page_boundary(self):

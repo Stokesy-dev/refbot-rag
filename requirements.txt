@@ -8,3 +8,5 @@ streamlit
 scikit-learn
 fastapi
 uvicorn
+
+httpx

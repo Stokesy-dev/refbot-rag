@@ -7,7 +7,11 @@ import statistics
 import json
 import time
 from collections import Counter
+from functools import partial
 from pathlib import Path
+
+import httpx
+from groq import Groq
 
 from src.chunking import normalize_excerpt
 from src.config import (
@@ -54,9 +58,30 @@ def check_fixture(cases, metadata, *, holdout=False, diagnostic=False):
         raise ValueError(f"Expected evidence missing from the index:\n{details}")
 
 
-def evaluate(cases, search, *, live=False, answerer=generate_answer, request_interval=0, on_result=None):
-    rows = []
+def request_pacer(interval):
     next_request = 0.0
+
+    def before_request(request):
+        nonlocal next_request
+        delay = next_request - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        next_request = time.monotonic() + interval
+
+    return before_request
+
+
+def evaluate(cases, search, *, live=False, answerer=None, request_interval=0, on_result=None):
+    if live and answerer is None and request_interval:
+        hooks = {"request": [request_pacer(request_interval)]}
+        with httpx.Client(event_hooks=hooks, timeout=30) as transport:
+            client = Groq(api_key=GROQ_API_KEY, http_client=transport, timeout=30)
+            return _evaluate(cases, search, live, partial(generate_answer, client=client), on_result)
+    return _evaluate(cases, search, live, answerer or generate_answer, on_result)
+
+
+def _evaluate(cases, search, live, answerer, on_result):
+    rows = []
     for case in cases:
         started = time.perf_counter()
         hits = search(case["question"])
@@ -74,10 +99,6 @@ def evaluate(cases, search, *, live=False, answerer=generate_answer, request_int
             "context_ids": [hit["id"] for hit in context],
         }
         if live:
-            delay = next_request - time.monotonic()
-            if delay > 0:
-                time.sleep(delay)
-            next_request = time.monotonic() + request_interval
             answer = answerer(case["question"], context)
             cited_matches = evidence_matches(case, answer.sources)
             relevant_ids = set().union(*cited_matches.values())
@@ -145,6 +166,8 @@ def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
         "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest(),
         "retrieval": retrieval,
     }
+    if live:
+        identity["verification"] = "claim-quotes-v1"
     if retrieval in ("rerank", "bm25-rerank"):
         identity["reranker"] = {
             "model": RERANK_MODEL, "revision": RERANK_REVISION, "candidates": RERANK_CANDIDATES,
