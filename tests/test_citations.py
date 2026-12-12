@@ -59,10 +59,34 @@ class CitationTests(unittest.TestCase):
         unused = {**self.passage, "id": "unused"}
         answer = generate_answer("When does it apply?", [self.passage, unused], client=client)
         self.assertEqual(answer.status, "answered")
-        self.assertEqual(answer.sources, (self.passage,))
-        self.assertIn("physical PDF pages 97, 98", answer.text)
+        self.assertEqual(len(answer.sources), 1)
+        self.assertEqual(answer.sources[0]["spans"], self.passage["spans"][-1:])
+        self.assertIn("physical PDF page 98", answer.text)
+
         sent = client.chat.completions.create.call_args.kwargs["messages"][1]["content"]
         self.assertIn(self.passage["id"], sent)
+
+    def test_quote_crossing_page_boundary(self):
+        answer = self.parse_quotes("applies if: • a named")
+        self.assertIn("physical PDF pages 97, 98", answer.text)
+
+    def parse_quotes(self, *quotes):
+        claims = [{"text": "Claim", "citations": [dict(self.citation, quote=q)]} for q in quotes]
+        return parse_answer(json.dumps({"status": "answered", "claims": claims}), [self.passage])
+
+    def test_distinct_claims_share_a_source_but_have_individual_pages(self):
+        answer = self.parse_quotes("a named exception", "The rule applies")
+        self.assertEqual(answer.text.splitlines()[::2], [
+            "Claim (Source 1, physical PDF page 98)",
+            "Claim (Source 1, physical PDF page 97)",
+        ])
+        self.assertEqual(len(answer.sources), 1)
+        self.assertEqual(answer.sources[0]["spans"], self.passage["spans"])
+
+    def test_ambiguous_page_is_rejected(self):
+        self.passage["text"] += " a named exception"
+        self.passage["spans"].append({"page_number": 99, "text": "a named exception"})
+        self.assertEqual(self.parse_quotes("a named exception").status, "parse_error")
 
     def test_rejects_entire_answer_if_any_citation_is_invalid(self):
         for bad in ([], [{"id": "unknown", "quote": "a named exception"}],
