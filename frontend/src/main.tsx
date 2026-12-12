@@ -1,150 +1,256 @@
-import { StrictMode, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import {
+  PanelLeft,
+  Moon,
+  Sun,
+  Search,
+  House,
+  BookOpen,
+  History,
+  Star,
+} from 'lucide-react';
 import './style.css';
+import {
+  ask,
+  examples,
+  matches,
+  topicFor,
+  topics,
+  type Ruling,
+} from './rulings';
+import { Answer, Card, Home } from './Question';
 
-type Page = { physical_page: number; excerpt: string; pdf_url: string };
-type Source = { number: number; law: string; section: string; pages: Page[] };
-type Result = {
-  mode: 'live' | 'sample';
-  status: 'answered' | 'unsupported' | 'service_error';
-  answer: string;
-  sources: Source[];
-};
-type Sample = Result & { question: string };
-type ResponseView = { question: string; result: Result };
-
-const noConnection: Result = {
-  mode: 'live',
-  status: 'service_error',
-  answer: 'The rulebook service could not be reached. Please try again.',
-  sources: [],
-};
-
-function AnswerPanel({ response }: { response: ResponseView }) {
-  const { question, result } = response;
-  const label = result.status === 'unsupported' ? 'Insufficient evidence'
-    : result.status === 'service_error' ? 'Service error'
-    : result.mode === 'sample' ? 'Sample answer' : 'Live answer';
-
-  return (
-    <section className="answer-panel" aria-label="RefBot response">
-      <p className="answer-label" data-status={result.status}>{label}{result.mode === 'sample' && result.status !== 'answered' ? ' · Sample' : ''}</p>
-      <h2>{question}</h2>
-      <p className="answer-text">{result.answer}</p>
-      {result.sources.length > 0 && (
-        <section className="evidence" aria-label="Supporting excerpts">
-          <h3>Supporting excerpts</h3>
-          {result.sources.map(source => (
-            <details key={source.number}>
-              <summary>
-                <span>Source {source.number} · {source.law}</span>
-                <span>Physical PDF {source.pages.length === 1 ? 'page' : 'pages'} {source.pages.map(page => page.physical_page).join(', ')}</span>
-              </summary>
-              {source.section !== 'Preamble' && <p className="section-name">{source.section}</p>}
-              {source.pages.map((page, index) => (
-                <div className="page-excerpt" key={`${page.physical_page}-${index}`}>
-                  <a href={page.pdf_url} target="_blank" rel="noreferrer">Open physical PDF page {page.physical_page} ↗</a>
-                  <blockquote>{page.excerpt}</blockquote>
-                </div>
-              ))}
-            </details>
-          ))}
-        </section>
-      )}
-    </section>
-  );
-}
-
+const navigation = [
+  { name: 'Home', icon: House },
+  { name: 'All questions', icon: BookOpen },
+  { name: 'Recent', icon: History },
+  { name: 'Saved', icon: Star },
+];
+const same = (a: Ruling, b: Ruling) =>
+  a.mode === b.mode && a.question === b.question;
 function App() {
-  const [question, setQuestion] = useState('');
-  const [response, setResponse] = useState<ResponseView>();
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [sampleError, setSampleError] = useState(false);
-  const [sampleAttempt, setSampleAttempt] = useState(0);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/samples', { signal: controller.signal }).then(async res => {
-      if (!res.ok) throw new Error('Samples unavailable');
-      const data: Sample[] = await res.json();
-      if (!controller.signal.aborted) setSamples(data);
-    }).catch(() => {
-      if (!controller.signal.aborted) setSampleError(true);
-    });
-    return () => controller.abort();
-  }, [sampleAttempt]);
-
-  const firstSample = samples[0];
-  const displayedResponse = response ?? (!loading && firstSample
-    ? { question: firstSample.question, result: firstSample }
-    : undefined);
-
-  async function ask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const submitted = question.trim();
-    if (!submitted || loading) return;
-    setLoading(true);
-    setResponse(undefined);
-    try {
-      const res = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: submitted }),
-      });
-      const result: Result = await res.json();
-      setResponse({ question: submitted, result: !res.ok && result.status !== 'service_error' ? noConnection : result });
-    } catch {
-      setResponse({ question: submitted, result: noConnection });
-    } finally {
-      setLoading(false);
-    }
+  const [page, setPage] = useState('Home');
+  const [query, setQuery] = useState('');
+  const [answer, setAnswer] = useState<Ruling>();
+  const [pending, setPending] = useState('');
+  const [draft, setDraft] = useState('');
+  const [recent, setRecent] = useState<Ruling[]>([]);
+  const [saved, setSaved] = useState<Ruling[]>([]);
+  const request = useRef<AbortController | null>(null);
+  const [dark, setDark] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const close = () => document.body.classList.remove('open');
+  function back() {
+    request.current?.abort();
+    setPending('');
+    setAnswer(undefined);
+    close();
+    window.scrollTo(0, 0);
   }
-
+  function go(next: string, text = '') {
+    back();
+    setPage(next);
+    setQuery(text);
+    setDraft('');
+  }
+  function browse(text = '') {
+    go('All questions', text);
+    requestAnimationFrame(() => input.current?.focus());
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        browse();
+      }
+      if (e.key === 'Escape') close();
+    }
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('keydown', key);
+      request.current?.abort();
+    };
+  }, []);
+  function show(r: Ruling) {
+    setAnswer(r);
+    setPending('');
+    window.scrollTo(0, 0);
+    if (r.status === 'answered')
+      setRecent((list) => [r, ...list.filter((x) => !same(x, r))].slice(0, 30));
+  }
+  async function submit(text: string) {
+    back();
+    setDraft(text);
+    setPending(text);
+    const controller = new AbortController();
+    request.current = controller;
+    const result = await ask(text, controller.signal);
+    if (!controller.signal.aborted) show(result);
+  }
+  const list =
+    page === 'Saved'
+      ? saved
+      : page === 'Recent'
+        ? recent
+        : page === 'All questions'
+          ? examples
+          : examples.filter((r) => topicFor(r)?.name === page);
+  const filtered = matches(list, query);
+  const active = answer ? 'Ruling' : pending ? 'Checking rulebook' : page;
+  const isSaved = !!answer && saved.includes(answer);
+  const toggleMenu = () =>
+    document.body.classList.toggle(
+      matchMedia('(max-width:980px)').matches ? 'open' : 'collapsed',
+    );
   return (
-    <main className="shell">
-      <header className="masthead">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">R</span>RefBot</div>
-        <a href="/api/rulebook.pdf" target="_blank" rel="noreferrer">Open rulebook ↗</a>
-      </header>
-      <section className="intro">
-        <p className="edition">IFAB 2024/25</p>
-        <h1>What do the<br className="title-break" /> Laws say?</h1>
-        <p className="intro-copy">Try a sample to see an answer and open its supporting passage in the rulebook.</p>
-      </section>
-
-      <section className="samples" aria-labelledby="sample-title">
-        <h2 id="sample-title">Sample Q&A</h2>
-        <p>Prewritten answers with sources from the 2024/25 rulebook.</p>
-        <div className="sample-buttons">
-          {samples.map(sample => (
-            <button key={sample.question} type="button" disabled={loading}
-              aria-pressed={displayedResponse?.result.mode === 'sample' && displayedResponse.question === sample.question}
-              onClick={() => setResponse({ question: sample.question, result: sample })}>
-              {sample.question}
+    <>
+      <button id="shade" aria-label="Close navigation" onClick={close} />
+      <aside>
+        <button className="brand" onClick={() => go('Home')}>
+          <svg
+            width="29"
+            height="29"
+            viewBox="0 0 30 30"
+            fill="none"
+            stroke="#28251f"
+            strokeWidth="2"
+          >
+            <rect x="2" y="2" width="26" height="26" rx="6" fill="#ffdc68" />
+            <path d="M2 15h26M10 2v5h10V2M10 28v-5h10v5" />
+            <circle cx="15" cy="15" r="4" fill="#fffefa" />
+          </svg>
+          REFBOT
+        </button>
+        <nav>
+          <button className="quick" onClick={() => browse()}>
+            <Search />
+            Search rules<kbd>⌘ K</kbd>
+          </button>
+          {navigation.map(({ name, icon: Icon }) => (
+            <button
+              key={name}
+              className={active === name ? 'active' : ''}
+              onClick={() => go(name)}
+            >
+              <Icon />
+              {name}
+              {name === 'Saved' && <span className="end">{saved.length}</span>}
             </button>
           ))}
-          {sampleError && <button type="button" onClick={() => { setSampleError(false); setSampleAttempt(attempt => attempt + 1); }}>Retry samples</button>}
+          <small>Browse by topic</small>
+          {topics.map(({ name, icon: Icon, color }) => (
+            <button
+              key={name}
+              className={active === name ? 'active' : ''}
+              onClick={() => go(name)}
+            >
+              <span className="tile" style={{ background: color }}>
+                <Icon />
+              </span>
+              {name}
+              <span className="end">
+                {examples.filter((r) => topicFor(r)?.name === name).length}
+              </span>
+            </button>
+          ))}
+        </nav>
+        <div className="sidefoot">
+          <a href="/api/rulebook.pdf" target="_blank" rel="noreferrer">
+            <b>IFAB Laws of the Game ↗</b>2024/25 edition
+          </a>
         </div>
-      </section>
-      <details className="live-question">
-        <summary>Ask a live question</summary>
-        <form className="question-form" onSubmit={ask}>
-          <label htmlFor="question">Your question</label>
-          <textarea id="question" name="question" value={question} onChange={event => setQuestion(event.target.value)}
-            placeholder="When can a goalkeeper handle the ball?" rows={2} required maxLength={600} disabled={loading} />
-          <button className="primary" type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Checking rulebook…' : 'Ask RefBot'}
+      </aside>
+      <div className="shell">
+        <header>
+          <button aria-label="Toggle navigation" onClick={toggleMenu}>
+            <PanelLeft />
           </button>
-        </form>
-      </details>
-      <div aria-live="polite" aria-busy={loading}>
-        {loading && <p className="loading" role="status">Searching the 2024/25 rulebook…</p>}
-        {displayedResponse && <AnswerPanel key={`${displayedResponse.result.mode}-${displayedResponse.question}`} response={displayedResponse} />}
+          <button className="mobile" onClick={() => go('Home')}>
+            REFBOT
+          </button>
+          <span className="crumb">{active}</span>
+          <div className="badge" style={{ marginLeft: 'auto' }}>
+            2024/25
+          </div>
+          <button
+            aria-label="Toggle theme"
+            className="icon"
+            onClick={() => {
+              document.body.classList.toggle('dark');
+              setDark(!dark);
+            }}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </header>
+        <main>
+          {pending ? (
+            <div className="page">
+              <h1>{pending}</h1>
+              <p role="status">Checking the 2024/25 rulebook…</p>
+              <button className="soft" onClick={back}>
+                Cancel
+              </button>
+            </div>
+          ) : answer ? (
+            <Answer
+              r={answer}
+              saved={isSaved}
+              save={() =>
+                setSaved((prev) =>
+                  isSaved
+                    ? prev.filter((x) => x !== answer)
+                    : [answer, ...prev.filter((x) => !same(x, answer))],
+                )
+              }
+              back={back}
+              browse={() => browse()}
+              retry={() => submit(answer.question)}
+            />
+          ) : page === 'Home' ? (
+            <Home initial={draft} browse={browse} open={show} submit={submit} />
+          ) : (
+            <div className="page">
+              <h1>{page}</h1>
+              <div className="search">
+                <Search />
+                <input
+                  ref={input}
+                  aria-label="Search questions"
+                  type="search"
+                  placeholder="Try offside or handball"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <div className="panel">
+                {filtered.length ? (
+                  filtered.map((r) => (
+                    <Card key={r.mode + r.question} r={r} open={show} />
+                  ))
+                ) : (
+                  <div className="empty">
+                    {list.length
+                      ? 'No matching examples. Try fewer words.'
+                      : page === 'Saved'
+                        ? 'Use the star on a ruling to save it here.'
+                        : 'Open a question to start your history.'}
+                  </div>
+                )}
+              </div>
+              <p className="fine">
+                Saved rulings and recent questions clear when you reload.
+              </p>
+            </div>
+          )}
+        </main>
       </div>
-    </main>
+    </>
   );
 }
-
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
