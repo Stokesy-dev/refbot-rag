@@ -60,7 +60,7 @@ def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywor
     candidate_count = k
     if keywords is not None:
         candidate_count = max(k, 20)
-    if reranker is not None:
+    elif reranker is not None:
         candidate_count = max(k, RERANK_CANDIDATES)
     vector = np.asarray(model.encode([query], normalize_embeddings=True), dtype="float32")
     scores, indices = index.search(vector, candidate_count)
@@ -74,7 +74,7 @@ def retrieve(query: str, index, metadata: list, model, k: int = TOP_K, *, keywor
                 fused[idx] = fused.get(idx, 0) + 1 / (20 + rank)
         ranked = sorted(fused, key=fused.get, reverse=True)
     if reranker is not None and ranked:
-        ranked = ranked[:candidate_count]
+        ranked = ranked[:max(k, RERANK_CANDIDATES)]
         pairs = [(query, metadata[idx]["text"]) for idx in ranked]
         relevance = np.asarray(reranker.predict(pairs, show_progress_bar=False))
         if relevance.shape != (len(ranked),) or not np.isfinite(relevance).all():

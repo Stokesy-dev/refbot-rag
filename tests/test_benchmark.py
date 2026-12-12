@@ -42,10 +42,12 @@ class BenchmarkTests(unittest.TestCase):
         model, lexical, reranker = Mock(), Mock(), Mock()
         model.encode.return_value = [[1]]
         lexical.rank.return_value = [20]
-        reranker.predict.return_value = [0, 1] + [0] * 18
-        hits = retrieve("test", index, docs, model, k=1, keywords=lexical, reranker=reranker)
+        reranker.predict.return_value = [0, 1]
+        with patch("src.retriever.RERANK_CANDIDATES", 2):
+            hits = retrieve("test", index, docs, model, k=1, keywords=lexical, reranker=reranker)
+        lexical.rank.assert_called_once_with("test", 20)
         pairs = reranker.predict.call_args.args[0]
-        self.assertEqual(len(pairs), 20)
+        self.assertEqual(len(pairs), 2)
         self.assertEqual(hits[0]["text"], "20")
 
     def test_dropped_context_and_first_request_are_scored_separately(self):
