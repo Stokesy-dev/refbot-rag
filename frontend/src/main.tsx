@@ -19,6 +19,7 @@ import {
   topicFor,
   topics,
   type Ruling,
+  type AnswerStage,
 } from './rulings';
 import { Answer, Card, Home } from './Question';
 
@@ -39,6 +40,7 @@ function App() {
   const [answer, setAnswer] = useState<Ruling>();
   const [trail, setTrail] = useState<Ruling[]>([]);
   const [pending, setPending] = useState('');
+  const [stage, setStage] = useState<AnswerStage>('retrieving');
   const [draft, setDraft] = useState('');
   const [recent, setRecent] = useState<Ruling[]>([]);
   const [saved, setSaved] = useState<Ruling[]>([]);
@@ -115,10 +117,13 @@ function App() {
   async function submit(text: string, history: string[] = []) {
     back();
     if (!history.length) setDraft(text);
+    setStage('retrieving');
     setPending(text);
     const controller = new AbortController();
     request.current = controller;
-    const result = await ask(text, controller.signal, history);
+    const result = await ask(text, controller.signal, history, (nextStage) => {
+      if (!controller.signal.aborted) setStage(nextStage);
+    });
     if (!controller.signal.aborted) show(result);
   }
   const list =
@@ -227,7 +232,11 @@ function App() {
           {pending ? (
             <div className="page">
               <h1>{pending}</h1>
-              <p role="status">Checking the 2024/25 rulebook…</p>
+              <p role="status">
+                {stage === 'retrieving'
+                  ? 'Searching the 2024/25 rulebook…'
+                  : 'Preparing the answer and checking its citations…'}
+              </p>
               <button className="soft" onClick={previous}>
                 Cancel
               </button>

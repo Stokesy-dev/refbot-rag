@@ -102,26 +102,58 @@ export function matches(list: Ruling[], term: string) {
     return words.every((w) => text.includes(w));
   });
 }
+export type AnswerStage = 'retrieving' | 'checking';
+
 export async function ask(
   question: string,
   signal: AbortSignal,
   history: string[] = [],
+  onProgress: (stage: AnswerStage) => void = () => {},
 ): Promise<Ruling> {
   try {
-    const response = await fetch('/api/ask', {
+    const response = await fetch('/api/ask/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, history }),
       signal,
     });
-    const data = await response.json();
-    if (
-      (!response.ok && data.status !== 'service_error') ||
-      typeof data.answer !== 'string' ||
-      !Array.isArray(data.sources)
-    )
-      throw Error();
-    return { ...data, question, history, mode: 'live' };
+    if (!response.ok || !response.body) throw new Error();
+    const reader = response.body
+      .pipeThrough(new TextDecoderStream())
+      .getReader();
+    try {
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) throw new Error('Answer stream ended early');
+        buffer += value;
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (
+            event.type === 'progress' &&
+            ['retrieving', 'checking'].includes(event.stage)
+          ) {
+            onProgress(event.stage);
+          } else if (event.type === 'result') {
+            const data = event.result;
+            if (
+              !data ||
+              typeof data.answer !== 'string' ||
+              !Array.isArray(data.sources)
+            ) {
+              throw new Error('Invalid answer');
+            }
+            return { ...data, question, history, mode: 'live' };
+          }
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
   } catch {
     return {
       question,

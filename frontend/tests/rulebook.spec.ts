@@ -46,25 +46,29 @@ test('missing key and other editions have distinct outcomes', async ({
   await expect(page.getByText('Retry')).toHaveCount(0);
 });
 test('live answers render separate PDF references', async ({ page }) => {
-  await page.route('**/api/ask', (route) =>
+  await page.route('**/api/ask/stream', (route) =>
     route.fulfill({
-      json: {
-        mode: 'live',
-        status: 'answered',
-        answer: 'A test answer',
-        sources: [
-          {
-            number: 1,
-            law: 'Law 11',
-            section: 'Offside',
-            pages: [99, 100].map((n) => ({
-              physical_page: n,
-              pdf_url: '/api/rulebook.pdf#page=' + n,
-              excerpt: 'Excerpt ' + n,
-            })),
+      body:
+        JSON.stringify({
+          type: 'result',
+          result: {
+            mode: 'live',
+            status: 'answered',
+            answer: 'A test answer',
+            sources: [
+              {
+                number: 1,
+                law: 'Law 11',
+                section: 'Offside',
+                pages: [99, 100].map((n) => ({
+                  physical_page: n,
+                  pdf_url: '/api/rulebook.pdf#page=' + n,
+                  excerpt: 'Excerpt ' + n,
+                })),
+              },
+            ],
           },
-        ],
-      },
+        }) + '\n',
     }),
   );
   await page.getByLabel('Football question').fill('When is a player offside?');
