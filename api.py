@@ -122,6 +122,8 @@ def ask_events(body: Question, stopped: Event | None = None):
             if stopped.is_set():
                 return
     except Exception:
+        if stopped is not None and stopped.is_set():
+            return
         LOG.exception("RefBot retrieval or generation failed")
         yield 503, Answer("service_error", "The rulebook service is unavailable. Please try again.")
         return
@@ -152,6 +154,8 @@ class AnswerStream(StreamingResponse):
 
     def lines(self, body: Question):
         for event in ask_events(body, self.stopped):
+            if self.stopped.is_set():
+                return
             if isinstance(event, tuple):
                 _, answer = event
                 data = {"type": "result", "result": response_data(answer, mode="live")}
@@ -172,8 +176,9 @@ class AnswerStream(StreamingResponse):
             try:
                 await self.stream_response(send)
             except OSError:
-                self.stopped.set()
+                pass
             finally:
+                self.stopped.set()
                 tasks.cancel_scope.cancel()
 
 

@@ -54,8 +54,8 @@ class StreamTests(unittest.TestCase):
 
         import anyio
 
-        for version in ("2.3", "2.4"):
-            with self.subTest(asgi_version=version):
+        for version, provider_fails in (("2.3", False), ("2.4", False), ("2.4", True)):
+            with self.subTest(asgi_version=version, provider_fails=provider_fails):
                 calls = []
                 received_disconnect = threading.Event()
                 quote = "The interval lasts 15 minutes"
@@ -72,6 +72,8 @@ class StreamTests(unittest.TestCase):
                             anyio.from_thread.run_sync(started.set)
                             received_disconnect.wait(timeout=1)
                             anyio.from_thread.run_sync(lambda: None)
+                            if provider_fails:
+                                raise RuntimeError("Generation failed after disconnect")
                             return json.dumps({"status": "answered", "claims": [
                                 {"text": quote, "citations": [{"id": "p", "quote": quote}]}
                             ]})
@@ -99,3 +101,27 @@ class StreamTests(unittest.TestCase):
                     self.assertFalse(any(b'"result"' in event.get("body", b"") for event in sent))
 
                 anyio.run(request)
+
+    def test_task_cancellation_marks_worker_as_stopped(self):
+        import asyncio
+
+        import anyio
+
+        async def request():
+            response = api.ask_stream(api.Question(question="How long is half-time?"))
+            streaming = anyio.Event()
+
+            async def send(_message):
+                streaming.set()
+                await anyio.sleep_forever()
+
+            task = asyncio.create_task(response(
+                {"type": "http", "asgi": {"spec_version": "2.4"}}, anyio.sleep_forever, send
+            ))
+            await streaming.wait()
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertTrue(response.stopped.is_set())
+
+        anyio.run(request)
