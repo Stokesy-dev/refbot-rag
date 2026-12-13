@@ -31,6 +31,7 @@ class EditionTests(unittest.TestCase):
         payloads = [
             {"question": "What are the latest rules?", "edition": "2025/26"},
             {"question": "Compare 2024/25 and 2025/26.", "edition": "2025/26"},
+            {"question": "What happened in 2018/2019?", "edition": "2025/26"},
             {"question": "What happened in 24/25?", "edition": "2025/26"},
             {"question": "Why?", "edition": "2025/26", "history": ["What about 2024/25?"]},
             {"question": "What is the time limit?", "edition": "2026/27"},
@@ -57,3 +58,12 @@ class EditionTests(unittest.TestCase):
         sides = cards[0]["rulings"]
         self.assertEqual([r["edition"] for r in sides], ["IFAB 2024/25", "IFAB 2025/26"])
         self.assertEqual([r["sources"][0]["pages"][0]["physical_page"] for r in sides], [108, 113])
+
+    def test_distance_range_is_not_an_edition(self):
+        self.assertFalse(api.other_edition("Can the pitch be 40–50 metres wide?", "2025/26"))
+
+    def test_explicit_mismatched_passage_is_rejected(self):
+        api.rulebook_index.cache_clear()
+        with patch.object(api, "load_index", return_value=(None, [{"edition": "2025/26"}])):
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                api.rulebook_index("2024/25")

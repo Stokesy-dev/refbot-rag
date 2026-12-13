@@ -28,7 +28,8 @@ from src.retriever import get_reranker, retrieve
 
 DIST = config.ROOT_DIR / "frontend" / "dist"
 LOG = logging.getLogger(__name__)
-SEASON = re.compile(r"\b((?:20)?[2-9]\d)\s*[/\-–]\s*(20\d{2}|[2-9]\d)\b")
+SEASON = re.compile(r"\b(20\d{2})\s*[/\-–]\s*(20\d{2}|\d{2})\b")
+SHORT_SEASON = re.compile(r"\b(\d{2})\s*/\s*(\d{2})\b")
 CURRENT = re.compile(
     r"\b(?:current|latest|newest|up[- ]to[- ]date)\s+(?:\w+\s+){0,2}"
     r"(?:season|rules?|laws?|edition|rulebook)\b|"
@@ -50,7 +51,8 @@ class Question(BaseModel):
 @lru_cache(maxsize=len(RULEBOOKS))
 def rulebook_index(edition=DEFAULT_EDITION):
     index, chunks = load_index(RULEBOOKS[edition][0])
-    if edition != DEFAULT_EDITION and any(chunk.get("edition") != edition for chunk in chunks):
+    legacy_edition = DEFAULT_EDITION if edition == DEFAULT_EDITION else None
+    if any(chunk.get("edition", legacy_edition) != edition for chunk in chunks):
         raise ValueError(f"Index passage edition does not match {edition}")
     return index, [{**chunk, "edition": edition} for chunk in chunks]
 
@@ -90,9 +92,12 @@ def service_error(message: str, status_code=503, *, mode="live"):
 
 
 def other_edition(question: str, edition: str) -> bool:
-    return bool(CURRENT.search(question)) or any(
-        f"20{start[-2:]}/{end[-2:]}" != edition for start, end in SEASON.findall(question)
-    )
+    if CURRENT.search(question):
+        return True
+    years = [f"{start}/{end[-2:]}" for start, end in SEASON.findall(question)]
+    years.extend(f"20{start}/{end}" for start, end in SHORT_SEASON.findall(question)
+                 if int(end) == int(start) + 1)
+    return any(year != edition for year in years)
 
 
 def ask_events(body: Question, stopped: Event | None = None):

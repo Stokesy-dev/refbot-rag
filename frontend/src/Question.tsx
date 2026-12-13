@@ -38,7 +38,8 @@ export function Card({
       </span>
       <span>
         <small>
-          {topic?.name ?? 'Live answer'} · {r.sources[0]?.law}
+          {topic?.name ?? 'Live answer'} · {r.edition ?? 'IFAB 2024/25'}
+          {r.sources[0]?.law ? ' · ' + r.sources[0].law : ''}
         </small>
         {title ?? r.question}
         {r.history?.length ? (

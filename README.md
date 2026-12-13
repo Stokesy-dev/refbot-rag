@@ -38,7 +38,7 @@ The API exposes display numbers, physical pages and excerpts. Internal source ID
 
 From the repository root and with the Python environment activated, run `python build_index.py --edition 2025/26`. The command downloads the official English single-page IFAB PDF, builds a local index of the Laws and VAR protocol, then removes the temporary download. If you already have the PDF, pass `--pdf path/to/the.pdf`. Restart the server after indexing. The second edition links to the official PDF and the container builds its index automatically.
 
-The 2025/26 index uses physical PDF pages 40–155. It excludes the later change summary, which repeats superseded wording. The existing 2024/25 index and citations remain available through the original API. The comparison uses two separate requests so evidence from one season cannot enter the other season's prompt.
+The 2025/26 index uses physical PDF pages 40–155. It excludes the later change summary, which repeats superseded wording. The existing 2024/25 index and citations remain available through the original API. The comparison uses two separate requests so evidence from one season cannot enter the other season's prompt. Use `python -m eval.edition_smoke .venv/edition-smoke.json` to run three paired questions and two edition-guard checks with the configured provider. Compare returned pages with expected pages and read the answers to assess correctness.
 
 ### Local answers with Ollama
 

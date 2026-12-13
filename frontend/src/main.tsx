@@ -239,12 +239,14 @@ function App() {
           </button>
           <span className="crumb">{active}</span>
           <div className="badge" style={{ marginLeft: 'auto' }}>
-            {page === 'Compare editions'
-              ? '2024/25 · 2025/26'
-              : answer
-                ? rulingEdition(answer)
-                : pending
-                  ? pendingEdition
+            {answer
+              ? rulingEdition(answer)
+              : pending
+                ? pendingEdition
+                : page === 'Compare editions' ||
+                    page === 'Saved' ||
+                    page === 'Recent'
+                  ? '2024/25 · 2025/26'
                   : page === 'Home'
                     ? edition
                     : '2024/25'}
