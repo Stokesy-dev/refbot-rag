@@ -29,6 +29,7 @@ class EditionTests(unittest.TestCase):
 
     def test_unavailable_and_ambiguous_seasons_do_not_search(self):
         payloads = [
+            {"question": "What's the current goalkeeper time limit?"},
             {"question": "What are the latest rules?", "edition": "2025/26"},
             {"question": "Compare 2024/25 and 2025/26.", "edition": "2025/26"},
             {"question": "What happened in 2018/2019?", "edition": "2025/26"},

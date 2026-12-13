@@ -32,7 +32,7 @@ SEASON = re.compile(r"\b(20\d{2})\s*[/\-–]\s*(20\d{2}|\d{2})\b")
 SHORT_SEASON = re.compile(r"\b(\d{2})\s*/\s*(\d{2})\b")
 CURRENT = re.compile(
     r"\b(?:current|latest|newest|up[- ]to[- ]date)\s+(?:\w+\s+){0,2}"
-    r"(?:season|rules?|laws?|edition|rulebook)\b|"
+    r"(?:season|rules?|laws?|edition|rulebook|time limit|procedure)\b|"
     r"\bcurrently\b|\bnow[?!. ]*$|\b(?:this (?:season|year)|as of (?:today|now)|nowadays|under today's rules|today's laws)\b",
     re.IGNORECASE,
 )
