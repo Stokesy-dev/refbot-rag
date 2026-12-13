@@ -47,3 +47,55 @@ class StreamTests(unittest.TestCase):
             final = json.loads(response.text.splitlines()[-1])["result"]
             self.assertEqual(final["status"], "service_error")
             self.assertEqual(final["sources"], [])
+
+    def test_disconnected_request_skips_review_after_generation(self):
+        import threading
+        from contextlib import nullcontext
+
+        import anyio
+
+        for version in ("2.3", "2.4"):
+            with self.subTest(asgi_version=version):
+                calls = []
+                received_disconnect = threading.Event()
+                quote = "The interval lasts 15 minutes"
+                passage = {"id": "p", "law": "Law 7", "section": "Interval", "text": quote,
+                           "spans": [{"page_number": 83, "text": quote}]}
+
+                async def request():
+                    started = anyio.Event()
+                    sent = []
+
+                    def complete(messages):
+                        calls.append(messages)
+                        if len(calls) == 1:
+                            anyio.from_thread.run_sync(started.set)
+                            received_disconnect.wait(timeout=1)
+                            anyio.from_thread.run_sync(lambda: None)
+                            return json.dumps({"status": "answered", "claims": [
+                                {"text": quote, "citations": [{"id": "p", "quote": quote}]}
+                            ]})
+                        return '{"1":true}'
+
+                    async def receive():
+                        await started.wait()
+                        received_disconnect.set()
+                        return {"type": "http.disconnect"}
+
+                    async def send(message):
+                        sent.append(message)
+
+                    with (
+                        patch.object(api, "configuration_error", return_value=None),
+                        patch.object(api.config, "RERANK_ENABLED", False),
+                        patch.object(api, "embedder"),
+                        patch.object(api, "retrieve", return_value=[passage]),
+                        patch("src.generator.completion_session", return_value=nullcontext(complete)),
+                    ):
+                        response = api.ask_stream(api.Question(question="How long is the interval?"))
+                        await response({"type": "http", "asgi": {"spec_version": version}}, receive, send)
+                    self.assertTrue(received_disconnect.is_set())
+                    self.assertEqual(len(calls), 1)
+                    self.assertFalse(any(b'"result"' in event.get("body", b"") for event in sent))
+
+                anyio.run(request)

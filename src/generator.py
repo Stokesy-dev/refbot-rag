@@ -117,7 +117,8 @@ def select_context(passages):
     return selected
 
 
-def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, before_request=None) -> Answer:
+def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, before_request=None,
+                    cancelled=None) -> Answer:
     retrieved_chunks = select_context(retrieved_chunks)
     if not retrieved_chunks:
         return Answer("unsupported", UNVERIFIED)
@@ -135,6 +136,8 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, be
                else completion_session(before_request=before_request))
     try:
         with session as complete:
+            if cancelled is not None and cancelled():
+                return Answer("cancelled", "")
             content = complete([
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": json.dumps({"question": query, "passages": context}, ensure_ascii=False)},
@@ -142,6 +145,8 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, be
             answer = parse_answer(content, retrieved_chunks)
             if answer.status != "answered":
                 return answer
+            if cancelled is not None and cancelled():
+                return Answer("cancelled", "")
             if not supported(json.loads(content)["claims"], complete):
                 return Answer("unsupported", UNVERIFIED)
             return answer
