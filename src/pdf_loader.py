@@ -4,7 +4,7 @@ from pathlib import Path
 import pdfplumber
 
 
-_FOOTER = re.compile(r"(?:\d+\s+)?Laws of the Game 2024/25\s*\|.*")
+_FOOTER = re.compile(r"(?:\d+\s+)?Laws of the Game (?:2024/25|2025/26)\s*\|.*")
 
 
 def extract_lines(page, number):

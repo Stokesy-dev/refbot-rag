@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
     && pip install --no-cache-dir -r requirements.txt
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 COPY . .
+RUN python build_index.py --edition 2025/26
 COPY --from=frontend /web/dist ./frontend/dist
 
 EXPOSE 10000

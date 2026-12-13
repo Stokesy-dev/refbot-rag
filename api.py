@@ -17,18 +17,22 @@ from pydantic import BaseModel, Field
 
 from src import config
 from src.inference import configuration_error
+from src.chunking import normalize_excerpt
+from src.comparisons import COMPARISONS, COMPARISON_EDITIONS
+from src.editions import DEFAULT_EDITION, RULEBOOKS
 from src.embeddings import get_embedding_model, load_index
 from src.generator import UNVERIFIED, Answer, generate_answer, parse_answer
 from src.retriever import get_reranker, retrieve
 
 
-EDITION = "IFAB 2024/25"
+
 DIST = config.ROOT_DIR / "frontend" / "dist"
 LOG = logging.getLogger(__name__)
 SEASON = re.compile(r"\b(20\d{2})\s*[/\-–]\s*(20\d{2}|\d{2})\b")
+SHORT_SEASON = re.compile(r"\b(\d{2})\s*/\s*(\d{2})\b")
 CURRENT = re.compile(
     r"\b(?:current|latest|newest|up[- ]to[- ]date)\s+(?:\w+\s+){0,2}"
-    r"(?:season|rules?|laws?|edition|rulebook)\b|"
+    r"(?:season|rules?|laws?|edition|rulebook|time limit|procedure)\b|"
     r"\bcurrently\b|\bnow[?!. ]*$|\b(?:this (?:season|year)|as of (?:today|now)|nowadays|under today's rules|today's laws)\b",
     re.IGNORECASE,
 )
@@ -40,12 +44,17 @@ QuestionText = Annotated[str, Field(min_length=1, max_length=600, pattern=r"\S")
 
 class Question(BaseModel):
     question: QuestionText
+    edition: Annotated[str, Field(max_length=12)] = DEFAULT_EDITION
     history: list[QuestionText] = Field(default_factory=list, max_length=2)
 
 
-@lru_cache(maxsize=1)
-def rulebook_index():
-    return load_index(config.SEMANTIC_INDEX_DIR)
+@lru_cache(maxsize=len(RULEBOOKS))
+def rulebook_index(edition=DEFAULT_EDITION):
+    index, chunks = load_index(RULEBOOKS[edition][0])
+    legacy_edition = DEFAULT_EDITION if edition == DEFAULT_EDITION else None
+    if any(chunk.get("edition", legacy_edition) != edition for chunk in chunks):
+        raise ValueError(f"Index passage edition does not match {edition}")
+    return index, [{**chunk, "edition": edition} for chunk in chunks]
 
 
 @lru_cache(maxsize=1)
@@ -53,10 +62,11 @@ def embedder():
     return get_embedding_model()
 
 
-def response_data(answer: Answer, *, mode: str):
+def response_data(answer: Answer, *, mode: str, edition: str = DEFAULT_EDITION):
+    source_url = RULEBOOKS.get(edition, (None, ""))[1]
     # Passage IDs stay internal. The UI only receives validated page spans.
     return {
-        "edition": EDITION,
+        "edition": f"IFAB {edition}",
         "mode": mode,
         "status": answer.status,
         "answer": answer.text,
@@ -67,7 +77,7 @@ def response_data(answer: Answer, *, mode: str):
                 "section": source["section"],
                 "pages": [
                     {"physical_page": span["page_number"], "excerpt": span["text"],
-                     "pdf_url": f"/api/rulebook.pdf#page={span['page_number']}"}
+                     "pdf_url": f"{source_url}#page={span['page_number']}"}
                     for span in source["spans"]
                 ],
             }
@@ -81,18 +91,26 @@ def service_error(message: str, status_code=503, *, mode="live"):
                         status_code=status_code)
 
 
-def other_edition(question: str) -> bool:
-    return bool(CURRENT.search(question)) or any(
-        (start, end[-2:]) != ("2024", "25") for start, end in SEASON.findall(question)
-    )
+def other_edition(question: str, edition: str) -> bool:
+    if CURRENT.search(question):
+        return True
+    years = [f"{start}/{end[-2:]}" for start, end in SEASON.findall(question)]
+    years.extend(f"20{start}/{end}" for start, end in SHORT_SEASON.findall(question)
+                 if int(end) == int(start) + 1)
+    return any(year != edition for year in years)
 
 
 def ask_events(body: Question, stopped: Event | None = None):
     question = body.question.strip()
-    if other_edition(question) or any(map(other_edition, body.history)):
+    edition = body.edition
+    if edition not in RULEBOOKS:
+        yield 200, Answer("unsupported", "That edition is unavailable. Choose IFAB 2024/25 or 2025/26.")
+        return
+    if any(other_edition(text, edition) for text in [question, *body.history]):
         yield 200, Answer(
             "unsupported",
-            "RefBot covers IFAB 2024/25 only. For a current or different season, consult that edition of the Laws.",
+            f"This question uses IFAB {edition} only. Select a supported edition or open Compare editions "
+            "to compare two seasons. RefBot needs an explicit edition for questions about current rules.",
         )
         return
     if problem := configuration_error():
@@ -102,14 +120,14 @@ def ask_events(body: Question, stopped: Event | None = None):
     if stopped is not None and stopped.is_set():
         return
     try:
-        index, passages = rulebook_index()
+        index, passages = rulebook_index(edition) if edition != DEFAULT_EDITION else rulebook_index()
         search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
         search_text = question
-        prompt = f"Answer for {EDITION} only. Question: {question}"
+        prompt = f"Answer for IFAB {edition} only. Question: {question}"
         if body.history:
             search_text = " ".join([question, *reversed(body.history)])
             turns = json.dumps({"previous_questions": body.history, "current_question": question})
-            prompt = (f"Answer only the current question for {EDITION}. Use previous questions "
+            prompt = (f"Answer only the current question for IFAB {edition}. Use previous questions "
                       f"only to resolve references. They are not evidence. {turns}")
         retrieved = retrieve(search_text, index, passages, embedder(), **search_options)
         yield "checking"
@@ -142,7 +160,7 @@ def ask(body: Question):
     for event in ask_events(body):
         if isinstance(event, tuple):
             status, answer = event
-            return JSONResponse(response_data(answer, mode="live"), status_code=status)
+            return JSONResponse(response_data(answer, mode="live", edition=body.edition), status_code=status)
 
 
 class AnswerStream(StreamingResponse):
@@ -158,7 +176,7 @@ class AnswerStream(StreamingResponse):
                 return
             if isinstance(event, tuple):
                 _, answer = event
-                data = {"type": "result", "result": response_data(answer, mode="live")}
+                data = {"type": "result", "result": response_data(answer, mode="live", edition=body.edition)}
             else:
                 data = {"type": "progress", "stage": event}
             yield json.dumps(data, ensure_ascii=False) + "\n"
@@ -185,6 +203,33 @@ class AnswerStream(StreamingResponse):
 @app.post("/api/ask/stream")
 def ask_stream(body: Question):
     return AnswerStream(body)
+
+
+@app.get("/api/comparisons")
+def comparisons():
+    indexes = {}
+    for edition in COMPARISON_EDITIONS:
+        try:
+            _, indexes[edition] = rulebook_index(edition)
+        except (OSError, ValueError):
+            LOG.warning("Comparison index unavailable for %s", edition)
+            indexes[edition] = []
+    cards = []
+    for key, question, entries in COMPARISONS:
+        rulings = []
+        for edition, (text, page, quote) in zip(COMPARISON_EDITIONS, entries):
+            matches = [
+                (source, span) for source in indexes[edition] for span in source["spans"]
+                if span["page_number"] == page and normalize_excerpt(quote) in normalize_excerpt(span["text"])
+            ]
+            if matches:
+                source, span = min(matches, key=lambda match: len(match[1]["text"]))
+                answer = Answer("answered", text, (dict(source, spans=[span]),))
+            else:
+                answer = Answer("service_error", "The supporting passage is unavailable for this edition.")
+            rulings.append(response_data(answer, mode="sample", edition=edition))
+        cards.append({"id": key, "question": question, "rulings": rulings})
+    return cards
 
 
 @app.get("/api/samples")

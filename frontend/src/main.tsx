@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   PanelLeft,
   Trophy,
+  Columns2,
   Moon,
   Sun,
   Search,
@@ -20,25 +21,37 @@ import {
   topics,
   type Ruling,
   type AnswerStage,
+  type Edition,
 } from './rulings';
 import { Answer, Card, Home } from './Question';
 
 import { Practice } from './Practice';
+import { Compare } from './Compare';
 const navigation = [
   { name: 'Home', icon: House },
   { name: 'All questions', icon: BookOpen },
+  { name: 'Compare editions', icon: Columns2 },
   { name: 'Referee practice', icon: Trophy },
   { name: 'Recent', icon: History },
   { name: 'Saved', icon: Star },
 ];
 const identity = (r: Ruling) =>
-  JSON.stringify([r.mode, r.history ?? [], r.question]);
+  JSON.stringify([
+    r.mode,
+    r.edition ?? 'IFAB 2024/25',
+    r.history ?? [],
+    r.question,
+  ]);
+const rulingEdition = (r: Ruling): Edition =>
+  r.edition === 'IFAB 2025/26' ? '2025/26' : '2024/25';
 const same = (a: Ruling, b: Ruling) => identity(a) === identity(b);
 function App() {
   const [page, setPage] = useState('Home');
   const [query, setQuery] = useState('');
   const [answer, setAnswer] = useState<Ruling>();
   const [trail, setTrail] = useState<Ruling[]>([]);
+  const [edition, setEdition] = useState<Edition>('2024/25');
+  const [pendingEdition, setPendingEdition] = useState<Edition>('2024/25');
   const [pending, setPending] = useState('');
   const [stage, setStage] = useState<AnswerStage>('retrieving');
   const [draft, setDraft] = useState('');
@@ -114,16 +127,27 @@ function App() {
     if (r.status === 'answered')
       setRecent((list) => [r, ...list.filter((x) => !same(x, r))].slice(0, 30));
   }
-  async function submit(text: string, history: string[] = []) {
+  async function submit(
+    text: string,
+    history: string[] = [],
+    selected = edition,
+  ) {
     back();
     if (!history.length) setDraft(text);
     setStage('retrieving');
+    setPendingEdition(selected);
     setPending(text);
     const controller = new AbortController();
     request.current = controller;
-    const result = await ask(text, controller.signal, history, (nextStage) => {
-      if (!controller.signal.aborted) setStage(nextStage);
-    });
+    const result = await ask(
+      text,
+      controller.signal,
+      history,
+      (nextStage) => {
+        if (!controller.signal.aborted) setStage(nextStage);
+      },
+      selected,
+    );
     if (!controller.signal.aborted) show(result);
   }
   const list =
@@ -215,7 +239,17 @@ function App() {
           </button>
           <span className="crumb">{active}</span>
           <div className="badge" style={{ marginLeft: 'auto' }}>
-            2024/25
+            {answer
+              ? rulingEdition(answer)
+              : pending
+                ? pendingEdition
+                : page === 'Compare editions' ||
+                    page === 'Saved' ||
+                    page === 'Recent'
+                  ? '2024/25 · 2025/26'
+                  : page === 'Home'
+                    ? edition
+                    : '2024/25'}
           </div>
           <button
             aria-label="Toggle theme"
@@ -234,7 +268,7 @@ function App() {
               <h1>{pending}</h1>
               <p role="status">
                 {stage === 'retrieving'
-                  ? 'Searching the 2024/25 rulebook…'
+                  ? `Searching the ${pendingEdition} rulebook…`
                   : 'Preparing the answer and checking its citations…'}
               </p>
               <button className="soft" onClick={previous}>
@@ -255,7 +289,9 @@ function App() {
               key={identity(answer)}
               back={previous}
               browse={() => browse()}
-              retry={() => submit(answer.question, answer.history)}
+              retry={() =>
+                submit(answer.question, answer.history, rulingEdition(answer))
+              }
               follow={(text) => {
                 setTrail([...trail.slice(-9), answer]);
                 const history = answer.history ?? [];
@@ -264,13 +300,23 @@ function App() {
                   history.length
                     ? [history[0], answer.question]
                     : [answer.question],
+                  rulingEdition(answer),
                 );
               }}
             />
+          ) : page === 'Compare editions' ? (
+            <Compare />
           ) : page === 'Referee practice' ? (
             <Practice />
           ) : page === 'Home' ? (
-            <Home initial={draft} browse={browse} open={show} submit={submit} />
+            <Home
+              edition={edition}
+              setEdition={setEdition}
+              initial={draft}
+              browse={browse}
+              open={show}
+              submit={submit}
+            />
           ) : (
             <div className="page">
               <h1>{page}</h1>

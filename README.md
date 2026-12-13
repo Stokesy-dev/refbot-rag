@@ -4,7 +4,7 @@ RefBot uses the bundled English **IFAB Laws of the Game 2024/25** PDF to answer 
 
 ## Try the React web app locally
 
-Browse 26 example rulings by topic, or press Ctrl/⌘ K to search them. Enter your own question on the home page and select **Ask RefBot** for a live answer. The app covers **IFAB 2024/25** and shows a notice for requests about other seasons. Source links open the physical PDF page. Saved and recent rulings stay in memory until reload.
+Browse 26 example rulings by topic, or press Ctrl/⌘ K to search them. Enter your own question on the home page and select **Ask RefBot** for a live answer. Choose **IFAB 2024/25** or **2025/26** in the question form. **Compare editions** shows independent cited rulings side by side. The feature includes three curated comparisons that work without inference once both indexes are built. Example rulings and referee practice use 2024/25. Source links open the physical PDF page. Saved and recent rulings stay in memory until reload.
 
 Use **Ask a follow-up** under an answer to keep the original question and the most recent question in context. Each turn searches the rulebook again. Only question text travels with the new request. Progress updates show when the server is retrieving passages and preparing and verifying the answer. The answer and citations appear together after verification. The server does not store a conversation. Open a new example or go Home to change topics.
 
@@ -33,6 +33,12 @@ Browser / React → FastAPI
 ```
 
 The API exposes display numbers, physical pages and excerpts. Internal source IDs stay on the server. Insufficient evidence, invalid citations and upstream failures produce distinct API outcomes. The UI shows insufficient evidence separately from service errors.
+
+### Build the 2025/26 index
+
+From the repository root and with the Python environment activated, run `python build_index.py --edition 2025/26`. The command downloads the official English single-page IFAB PDF, builds a local index of the Laws and VAR protocol, then removes the temporary download. If you already have the PDF, pass `--pdf path/to/the.pdf`. Restart the server after indexing. The second edition links to the official PDF and the container builds its index automatically.
+
+The 2025/26 index uses physical PDF pages 40–155. It excludes the later change summary, which repeats superseded wording. The existing 2024/25 index and citations remain available through the original API. The comparison uses two separate requests so evidence from one season cannot enter the other season's prompt. Use `python -m eval.edition_smoke .venv/edition-smoke.json` to run three paired questions and two edition-guard checks with the configured provider. Compare returned pages with expected pages and read the answers to assess correctness.
 
 ### Local answers with Ollama
 

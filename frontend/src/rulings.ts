@@ -25,7 +25,11 @@ export const topics = [
   { name: 'Fouls & cards', icon: Square, color: '#90dafa', laws: [12, 13] },
   { name: 'VAR', icon: Video, color: '#aae4c4', laws: [0] },
 ];
+export const editions = ['2024/25', '2025/26'] as const;
+export type Edition = (typeof editions)[number];
+
 export type Ruling = {
+  edition?: string;
   history?: string[];
   exampleId?: string;
   question: string;
@@ -109,12 +113,17 @@ export async function ask(
   signal: AbortSignal,
   history: string[] = [],
   onProgress: (stage: AnswerStage) => void = () => {},
+  edition: Edition = editions[0],
 ): Promise<Ruling> {
   try {
     const response = await fetch('/api/ask/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, history }),
+      body: JSON.stringify({
+        question,
+        history,
+        ...(edition === editions[1] ? { edition } : {}),
+      }),
       signal,
     });
     if (!response.ok || !response.body) throw new Error();
@@ -160,6 +169,7 @@ export async function ask(
       history,
       answer:
         'Could not reach RefBot. Please try again or browse the examples.',
+      edition: 'IFAB ' + edition,
       status: 'service_error',
       mode: 'live',
       sources: [],
