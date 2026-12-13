@@ -3,10 +3,14 @@ test('a follow-up uses prior questions only and Back restores the previous rulin
   page,
 }) => {
   const requests: unknown[] = [];
-  await page.route('**/api/ask', (route) => {
+  await page.route('**/api/ask/stream', (route) => {
     requests.push(route.request().postDataJSON());
     return route.fulfill({
-      json: { status: 'answered', answer: 'Fresh ruling', sources: [] },
+      body:
+        JSON.stringify({
+          type: 'result',
+          result: { status: 'answered', answer: 'Fresh ruling', sources: [] },
+        }) + '\n',
     });
   });
   await page.goto('/');

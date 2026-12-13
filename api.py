@@ -7,7 +7,7 @@ from typing import Annotated
 from functools import lru_cache
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -83,16 +83,18 @@ def other_edition(question: str) -> bool:
     )
 
 
-@app.post("/api/ask")
-def ask(body: Question):
+def ask_events(body: Question):
     question = body.question.strip()
     if other_edition(question) or any(map(other_edition, body.history)):
-        return response_data(Answer(
+        yield 200, Answer(
             "unsupported",
             "RefBot covers IFAB 2024/25 only. For a current or different season, consult that edition of the Laws.",
-        ), mode="live")
+        )
+        return
     if problem := configuration_error():
-        return service_error(problem)
+        yield 503, Answer("service_error", problem)
+        return
+    yield "retrieving"
     try:
         index, passages = rulebook_index()
         search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
@@ -104,15 +106,44 @@ def ask(body: Question):
             prompt = (f"Answer only the current question for {EDITION}. Use previous questions "
                       f"only to resolve references. They are not evidence. {turns}")
         retrieved = retrieve(search_text, index, passages, embedder(), **search_options)
+        yield "checking"
         answer = generate_answer(prompt, retrieved)
     except Exception:
         LOG.exception("RefBot retrieval or generation failed")
-        return service_error("The rulebook service is unavailable. Please try again.")
+        yield 503, Answer("service_error", "The rulebook service is unavailable. Please try again.")
+        return
     if answer.status == "parse_error":
-        return service_error("The answer did not pass citation validation. Please try again.", 502)
-    if answer.status == "api_error":
-        return service_error(answer.text if config.PROVIDER == "ollama" else "The answer service is unavailable. Please try again.")
-    return response_data(answer, mode="live")
+        yield 502, Answer("service_error", "The answer did not pass citation validation. Please try again.")
+    elif answer.status == "api_error":
+        message = (answer.text if config.PROVIDER == "ollama"
+                   else "The answer service is unavailable. Please try again.")
+        yield 503, Answer("service_error", message)
+    else:
+        yield 200, answer
+
+
+@app.post("/api/ask")
+def ask(body: Question):
+    for event in ask_events(body):
+        if isinstance(event, tuple):
+            status, answer = event
+            return JSONResponse(response_data(answer, mode="live"), status_code=status)
+
+
+@app.post("/api/ask/stream")
+def ask_stream(body: Question):
+    def lines():
+        for event in ask_events(body):
+            if isinstance(event, tuple):
+                _, answer = event
+                data = {"type": "result", "result": response_data(answer, mode="live")}
+            else:
+                data = {"type": "progress", "stage": event}
+            yield json.dumps(data, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store, no-transform",
+                                      "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/samples")
