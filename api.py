@@ -3,8 +3,12 @@
 import json
 import logging
 import re
+from threading import Event
 from typing import Annotated
 from functools import lru_cache
+
+from anyio import create_task_group
+from starlette.types import Receive, Scope, Send
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -83,7 +87,7 @@ def other_edition(question: str) -> bool:
     )
 
 
-def ask_events(body: Question):
+def ask_events(body: Question, stopped: Event | None = None):
     question = body.question.strip()
     if other_edition(question) or any(map(other_edition, body.history)):
         yield 200, Answer(
@@ -95,6 +99,8 @@ def ask_events(body: Question):
         yield 503, Answer("service_error", problem)
         return
     yield "retrieving"
+    if stopped is not None and stopped.is_set():
+        return
     try:
         index, passages = rulebook_index()
         search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
@@ -107,8 +113,17 @@ def ask_events(body: Question):
                       f"only to resolve references. They are not evidence. {turns}")
         retrieved = retrieve(search_text, index, passages, embedder(), **search_options)
         yield "checking"
-        answer = generate_answer(prompt, retrieved)
+        if stopped is None:
+            answer = generate_answer(prompt, retrieved)
+        else:
+            if stopped.is_set():
+                return
+            answer = generate_answer(prompt, retrieved, cancelled=stopped.is_set)
+            if stopped.is_set():
+                return
     except Exception:
+        if stopped is not None and stopped.is_set():
+            return
         LOG.exception("RefBot retrieval or generation failed")
         yield 503, Answer("service_error", "The rulebook service is unavailable. Please try again.")
         return
@@ -130,10 +145,17 @@ def ask(body: Question):
             return JSONResponse(response_data(answer, mode="live"), status_code=status)
 
 
-@app.post("/api/ask/stream")
-def ask_stream(body: Question):
-    def lines():
-        for event in ask_events(body):
+class AnswerStream(StreamingResponse):
+    def __init__(self, body: Question):
+        self.stopped = Event()
+        super().__init__(self.lines(body), media_type="application/x-ndjson",
+                         headers={"Cache-Control": "no-store, no-transform",
+                                  "X-Accel-Buffering": "no"})
+
+    def lines(self, body: Question):
+        for event in ask_events(body, self.stopped):
+            if self.stopped.is_set():
+                return
             if isinstance(event, tuple):
                 _, answer = event
                 data = {"type": "result", "result": response_data(answer, mode="live")}
@@ -141,9 +163,28 @@ def ask_stream(body: Question):
                 data = {"type": "progress", "stage": event}
             yield json.dumps(data, ensure_ascii=False) + "\n"
 
-    return StreamingResponse(lines(), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store, no-transform",
-                                      "X-Accel-Buffering": "no"})
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Watch the connection even when the server only reports failed sends
+        # after the next chunk. A model call can run for many seconds.
+        async with create_task_group() as tasks:
+            async def watch():
+                await self.listen_for_disconnect(receive)
+                self.stopped.set()
+                tasks.cancel_scope.cancel()
+
+            tasks.start_soon(watch)
+            try:
+                await self.stream_response(send)
+            except OSError:
+                pass
+            finally:
+                self.stopped.set()
+                tasks.cancel_scope.cancel()
+
+
+@app.post("/api/ask/stream")
+def ask_stream(body: Question):
+    return AnswerStream(body)
 
 
 @app.get("/api/samples")
