@@ -27,3 +27,5 @@ test_results.md
 .git/
 frontend/node_modules/
 frontend/dist/
+
+data/index/2025-26/

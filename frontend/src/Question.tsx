@@ -9,7 +9,15 @@ import {
   ArrowRight,
   Scale,
 } from 'lucide-react';
-import { examples, featured, matches, topicFor, type Ruling } from './rulings';
+import {
+  editions,
+  examples,
+  featured,
+  matches,
+  topicFor,
+  type Edition,
+  type Ruling,
+} from './rulings';
 
 type Open = (r: Ruling) => void;
 export function Card({
@@ -46,11 +54,15 @@ export function Home({
   open,
   submit,
   initial,
+  edition,
+  setEdition,
 }: {
   browse: (term: string) => void;
   open: Open;
   submit: (q: string) => void;
   initial: string;
+  edition: Edition;
+  setEdition: (edition: Edition) => void;
 }) {
   const [text, setText] = useState(initial);
   const filtered = matches(examples, text);
@@ -81,7 +93,18 @@ export function Home({
             else search();
           }}
         >
-          <h2>Search the rulebook</h2>
+          <div className="between edition-picker">
+            <h2>Search the rulebook</h2>
+            <select
+              aria-label="Rulebook edition"
+              value={edition}
+              onChange={(e) => setEdition(e.target.value as Edition)}
+            >
+              {editions.map((year) => (
+                <option key={year}>{year}</option>
+              ))}
+            </select>
+          </div>
           <div className="search">
             <Search />
             <textarea
@@ -212,7 +235,9 @@ export function Answer({
         </details>
       )}
       <h1>{r.question}</h1>
-      <div className="bar">{label} · IFAB 2024/25</div>
+      <div className="bar">
+        {label} · {r.edition ?? 'IFAB 2024/25'}
+      </div>
       <div className="panel">
         <div className="answer" role="status">
           {r.answer}

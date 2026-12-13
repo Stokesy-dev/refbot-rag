@@ -31,7 +31,7 @@ def count_tokens(text: str) -> int:
     encoding = tiktoken.get_encoding("cl100k_base")
     return len(encoding.encode(text))
 
-def parse_document_to_lines(pages: list[dict]) -> list[dict]:
+def parse_document_to_lines(pages: list[dict], *, edition="2024/25") -> list[dict]:
     """
     Parses the pages list into structured lines with metadata.
     Detects Law transitions and numbered sub-section headers.
@@ -60,7 +60,10 @@ def parse_document_to_lines(pages: list[dict]) -> list[dict]:
             continue
             
         # Handle outside standard Law pages
-        if page_num < 36:
+        if edition == "2025/26" and page_num >= 146:
+            current_law = "VAR Protocol"
+            current_section = "Video Assistant Referee (VAR) Protocol"
+        elif edition == "2024/25" and page_num < 36:
             current_law = "Introductory Material"
             if 1 <= page_num <= 5:
                 current_section = "Preface"
@@ -78,7 +81,7 @@ def parse_document_to_lines(pages: list[dict]) -> list[dict]:
                 current_section = "Guidelines for return substitutes"
             else:
                 current_section = "Additional permanent concussion substitutions protocol"
-        elif page_num > 141:
+        elif edition == "2024/25" and page_num > 141:
             if 142 <= page_num <= 155:
                 current_law = "VAR Protocol"
                 current_section = "Video Assistant Referee (VAR) Protocol"
@@ -210,8 +213,8 @@ def baseline_section(lines, law, section):
         yield chunk(start, cursor, " ".join(sentences))
 
 
-def chunk_by_structure(pages: list[dict], *, baseline=False) -> list[dict]:
-    lines = parse_document_to_lines(pages)
+def chunk_by_structure(pages: list[dict], *, baseline=False, edition="2024/25") -> list[dict]:
+    lines = parse_document_to_lines(pages, edition=edition)
     splitter = baseline_section if baseline else structured_section
     return [
         chunk
