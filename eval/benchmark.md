@@ -15,7 +15,7 @@ The separate holdout contains six answerable questions and two out-of-scope prom
 
 Timings use the development split on a local arm64 Mac CPU with Python 3.11, PyTorch 2.15 and cached models. Each method ran in a fresh process. Cold includes loading the index, validating fixtures, model setup and first retrieval through context selection. It excludes interpreter startup, module imports and downloads. Warm values cover the next 45 searches including context selection. P95 uses nearest rank. One run per method cannot resolve sub-millisecond differences reliably.
 
-Citation support and refusal accuracy were **unmeasured** for this comparison. No live key was configured. Retrieval alone cannot establish either. For a live run add the live flag and use separate output files. Review each claim against its cited text separately from automated excerpt coverage. Count unsupported answers on out-of-scope questions separately from service failures.
+This retrieval-only run measured excerpt coverage and timing. The local inference run below measures citation coverage and refusals across the same held-out questions.
 
 ## Reproduce
 
@@ -53,3 +53,39 @@ python test_questions.py --retrieval bm25-rerank --output .venv/eval/dev-combine
 A separate local experiment replayed the saved dense holdout contexts through Ollama llama3.1:8b (46e0c10c039e) using the generator prompt, JSON mode and temperature zero. The local adapter routed the request to the Ollama chat completions endpoint. This was a one-off experiment outside the Groq CLI.
 
 Three of six in-scope answers passed the strict citation check (H02, H05, H06). H01 and H03 included extra sources. H04 lacked the expected defective-ball passage. The model refused H08 and answered H07 with a manufacturer name unsupported by its citation. No requests failed in this completed replay. Report out-of-scope answers separately from service or parsing errors. These counts do not measure semantic entailment, human-graded correctness or hosted model quality.
+
+## Held-out comparison with local inference
+
+The production generation and claim-review pipeline ran on the unchanged eight-question holdout using the bundled IFAB 2024/25 index and local Ollama `llama3.1:8b` (`46e0c10c039e`). Every method used the same five-passage, 1,500-token context budget and a fresh Python process. No hosted API was used.
+
+Complete context means every labeled excerpt on its expected physical PDF page reached the model. The strict citation score requires an answer to cite all labeled excerpts and use only sources that contain those excerpts. This measures coverage against the benchmark labels. Semantic support and overall answer correctness require separate review. Out-of-scope refusals use the final `unsupported` status. API and parsing errors are counted separately.
+
+| Retrieval | Complete context | Strict citations | Out-of-scope refusals | In-scope refusals | API / parse errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dense | 5/6 | 2/6 | 2/2 | 3 | 0 / 0 |
+| Dense + BM25 | 5/6 | 2/6 | 2/2 | 1 | 0 / 2 |
+| Dense + cross-encoder | 5/6 | 1/6 | 1/2 | 4 | 1 / 1 |
+| Dense + BM25 + cross-encoder | 5/6 | 1/6 | 1/2 | 4 | 1 / 1 |
+
+| Retrieval | Cold ms | Warm median ms | Warm p95 ms |
+| --- | ---: | ---: | ---: |
+| Dense | 4608.5 | 82.3 | 108.9 |
+| Dense + BM25 | 3673.7 | 82.5 | 351.5 |
+| Dense + cross-encoder | 4274.0 | 379.8 | 615.5 |
+| Dense + BM25 + cross-encoder | 4297.1 | 432.5 | 804.2 |
+
+All methods missed the defective-ball passage (H04) before context selection. The context budget preserved every other answerable case's labeled evidence. Both reranking methods produced an incomplete Ollama response on H08, recorded as an API error. None of the four methods answered an out-of-scope question. Dense remains the serving default because the alternatives provided no held-out coverage gain in this run and reranking added retrieval time.
+
+Latency covers retrieval and context selection. Cold adds index loading, fixture checks and model setup. Warm median and p95 cover the next seven cases. These timings exclude model generation and claim review. One run per method on a small fixture is insufficient for reliable tail-latency comparisons. The environment was an arm64 Mac with Python 3.11.16, PyTorch 2.15.0, FAISS CPU 1.16.1 and Sentence Transformers 6.3.0. The embedding and reranking revisions were the same as in the retrieval-only comparison.
+
+To reproduce, start Ollama locally and install `llama3.1:8b`. Run from the repository root after installing the Python dependencies.
+
+```sh
+export REFBOT_PROVIDER=ollama OLLAMA_MODEL=llama3.1:8b
+export OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+mkdir -p .venv/eval/holdout-local
+for method in dense bm25 rerank bm25-rerank; do
+  python test_questions.py --holdout --live --retrieval "$method" \
+    --output ".venv/eval/holdout-local/$method.json"
+done
+```
