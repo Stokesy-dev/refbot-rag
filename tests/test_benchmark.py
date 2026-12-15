@@ -53,7 +53,7 @@ class BenchmarkTests(unittest.TestCase):
     def test_dropped_context_and_first_request_are_scored_separately(self):
         case = {"question": "Q", "evidence": [{"page": 1, "rule": "R", "excerpts": ["quote"]}]}
         hit = {"id": "x", "spans": [{"page_number": 1, "text": "quote"}]}
-        with patch("test_questions.select_context", return_value=[]):
+        with patch("src.answering.select_context", return_value=[]):
             rows = evaluate([case, case], lambda q: [hit])
         rows[0].update(search_context_ms=500)
         rows[1].update(search_context_ms=10)

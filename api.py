@@ -2,7 +2,6 @@
 
 import json
 import logging
-import re
 from threading import Event
 from typing import Annotated
 from functools import lru_cache
@@ -16,26 +15,17 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src import config
-from src.inference import configuration_error
+from src.answering import AnswerResult, answer_events
 from src.chunking import normalize_excerpt
 from src.comparisons import COMPARISONS, COMPARISON_EDITIONS
 from src.editions import DEFAULT_EDITION, RULEBOOKS
 from src.embeddings import get_embedding_model, load_index
-from src.generator import UNVERIFIED, Answer, generate_answer, parse_answer
+from src.generator import UNVERIFIED, Answer, parse_answer
 from src.retriever import get_reranker, retrieve
-
 
 
 DIST = config.ROOT_DIR / "frontend" / "dist"
 LOG = logging.getLogger(__name__)
-SEASON = re.compile(r"\b(20\d{2})\s*[/\-–]\s*(20\d{2}|\d{2})\b")
-SHORT_SEASON = re.compile(r"\b(\d{2})\s*/\s*(\d{2})\b")
-CURRENT = re.compile(
-    r"\b(?:current|latest|newest|up[- ]to[- ]date)\s+(?:\w+\s+){0,2}"
-    r"(?:season|rules?|laws?|edition|rulebook|time limit|procedure)\b|"
-    r"\bcurrently\b|\bnow[?!. ]*$|\b(?:this (?:season|year)|as of (?:today|now)|nowadays|under today's rules|today's laws)\b",
-    re.IGNORECASE,
-)
 app = FastAPI(title="RefBot", version="1.0.0")
 
 
@@ -91,68 +81,37 @@ def service_error(message: str, status_code=503, *, mode="live"):
                         status_code=status_code)
 
 
-def other_edition(question: str, edition: str) -> bool:
-    if CURRENT.search(question):
-        return True
-    years = [f"{start}/{end[-2:]}" for start, end in SEASON.findall(question)]
-    years.extend(f"20{start}/{end}" for start, end in SHORT_SEASON.findall(question)
-                 if int(end) == int(start) + 1)
-    return any(year != edition for year in years)
-
-
 def ask_events(body: Question, stopped: Event | None = None):
-    question = body.question.strip()
-    edition = body.edition
-    if edition not in RULEBOOKS:
-        yield 200, Answer("unsupported", "That edition is unavailable. Choose IFAB 2024/25 or 2025/26.")
-        return
-    if any(other_edition(text, edition) for text in [question, *body.history]):
-        yield 200, Answer(
-            "unsupported",
-            f"This question uses IFAB {edition} only. Select a supported edition or open Compare editions "
-            "to compare two seasons. RefBot needs an explicit edition for questions about current rules.",
-        )
-        return
-    if problem := configuration_error():
-        yield 503, Answer("service_error", problem)
-        return
-    yield "retrieving"
-    if stopped is not None and stopped.is_set():
-        return
+    def search(query):
+        index, passages = rulebook_index(body.edition)
+        options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
+        return retrieve(query, index, passages, embedder(), **options)
+
     try:
-        index, passages = rulebook_index(edition) if edition != DEFAULT_EDITION else rulebook_index()
-        search_options = {"reranker": get_reranker()} if config.RERANK_ENABLED else {}
-        search_text = question
-        prompt = f"Answer for IFAB {edition} only. Question: {question}"
-        if body.history:
-            search_text = " ".join([question, *reversed(body.history)])
-            turns = json.dumps({"previous_questions": body.history, "current_question": question})
-            prompt = (f"Answer only the current question for IFAB {edition}. Use previous questions "
-                      f"only to resolve references. They are not evidence. {turns}")
-        retrieved = retrieve(search_text, index, passages, embedder(), **search_options)
-        yield "checking"
-        if stopped is None:
-            answer = generate_answer(prompt, retrieved)
-        else:
-            if stopped.is_set():
-                return
-            answer = generate_answer(prompt, retrieved, cancelled=stopped.is_set)
-            if stopped.is_set():
-                return
+        for event in answer_events(body.question, edition=body.edition, history=body.history,
+                                   search=search, cancelled=stopped.is_set if stopped else None):
+            if isinstance(event, AnswerResult):
+                yield http_answer(event.answer)
+            else:
+                yield event
     except Exception:
         if stopped is not None and stopped.is_set():
             return
         LOG.exception("RefBot retrieval or generation failed")
         yield 503, Answer("service_error", "The rulebook service is unavailable. Please try again.")
-        return
-    if answer.status == "parse_error":
-        yield 502, Answer("service_error", "The answer did not pass citation validation. Please try again.")
+
+
+def http_answer(answer: Answer):
+    if answer.status == "service_error":
+        return 503, answer
+    elif answer.status == "parse_error":
+        return 502, Answer("service_error", "The answer did not pass citation validation. Please try again.")
     elif answer.status == "api_error":
         message = (answer.text if config.PROVIDER == "ollama"
                    else "The answer service is unavailable. Please try again.")
-        yield 503, Answer("service_error", message)
+        return 503, Answer("service_error", message)
     else:
-        yield 200, answer
+        return 200, answer
 
 
 @app.post("/api/ask")
@@ -236,7 +195,7 @@ def comparisons():
 def samples():
     cards = []
     try:
-        _, passages = rulebook_index()
+        _, passages = rulebook_index(DEFAULT_EDITION)
         indexed = {passage["id"]: passage for passage in passages}
         examples = [
             (

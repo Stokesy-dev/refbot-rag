@@ -4,6 +4,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import api
+from src.answering import other_edition
 from src.comparisons import COMPARISONS
 from src.editions import OFFICIAL_2025_PDF
 from src.generator import Answer
@@ -11,15 +12,15 @@ from src.generator import Answer
 
 class EditionTests(unittest.TestCase):
     def test_selected_edition_controls_search_prompt_and_pdf(self):
-        source = {"law": "Law 12", "section": "Corner kick",
+        source = {"id": "p", "text": "Example quotation", "law": "Law 12", "section": "Corner kick",
                   "spans": [{"page_number": 113, "text": "Example quotation"}]}
         with (
             patch.object(api, "rulebook_index", return_value=("2025-index", [source])) as load,
-            patch.object(api, "configuration_error", return_value=None),
+            patch("src.answering.configuration_error", return_value=None),
             patch.object(api.config, "RERANK_ENABLED", False),
             patch.object(api, "embedder"),
             patch.object(api, "retrieve", return_value=[source]) as search,
-            patch.object(api, "generate_answer", return_value=Answer("answered", "Corner kick", (source,))) as answer,
+            patch("src.answering.generate_answer", return_value=Answer("answered", "Corner kick", (source,))) as answer,
         ):
             result = TestClient(api.app).post("/api/ask", json={"question": "What is the time limit?", "edition": "2025/26"}).json()
         load.assert_called_once_with("2025/26")
@@ -53,7 +54,7 @@ class EditionTests(unittest.TestCase):
                 for _, page, quote in cases
             ]
 
-        with patch.object(api, "rulebook_index", side_effect=index), patch.object(api, "generate_answer") as model:
+        with patch.object(api, "rulebook_index", side_effect=index), patch("src.answering.generate_answer") as model:
             cards = TestClient(api.app).get("/api/comparisons").json()
             model.assert_not_called()
         sides = cards[0]["rulings"]
@@ -61,7 +62,7 @@ class EditionTests(unittest.TestCase):
         self.assertEqual([r["sources"][0]["pages"][0]["physical_page"] for r in sides], [108, 113])
 
     def test_distance_range_is_not_an_edition(self):
-        self.assertFalse(api.other_edition("Can the pitch be 40–50 metres wide?", "2025/26"))
+        self.assertFalse(other_edition("Can the pitch be 40–50 metres wide?", "2025/26"))
 
     def test_explicit_mismatched_passage_is_rejected(self):
         api.rulebook_index.cache_clear()

@@ -34,7 +34,7 @@ class RefBotApiTests(unittest.TestCase):
             patch.object(api, "get_reranker", return_value=reranker) as load_reranker,
             patch.object(api, "embedder"),
             patch.object(api, "retrieve", return_value=[self.passage]) as search,
-            patch.object(api, "generate_answer", side_effect=lambda q, hits: generate_answer(q, hits, client=groq)),
+            patch("src.answering.generate_answer", side_effect=lambda q, hits, **kwargs: generate_answer(q, hits, client=groq)),
         ):
             result = self.http.post("/api/ask", json={"question": "Can trying to play the ball lead to offside?"})
         if reranker is None:
@@ -58,7 +58,7 @@ class RefBotApiTests(unittest.TestCase):
         with (
             patch.object(api.config, "GROQ_API_KEY", None),
             patch.object(api, "embedder") as model,
-            patch.object(api, "generate_answer") as generator,
+            patch("src.answering.generate_answer") as generator,
         ):
             response = self.http.get("/api/samples")
         self.assertEqual(response.status_code, 200)

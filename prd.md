@@ -1,6 +1,7 @@
 # PRD: RefBot — RAG-based Football Rules Q&A
 
-**Status**: `ready-for-agent`
+**Historical brief.** React and FastAPI replaced the original Streamlit interface. See [the README](README.md) for current instructions and the CLI comparison of chunking strategies.
+
 **Date**: 2026-07-02
 
 ---
