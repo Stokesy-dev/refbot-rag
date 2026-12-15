@@ -59,7 +59,7 @@ The default is `REFBOT_PROVIDER=groq`. Set `GROQ_API_KEY` in your deployment env
 
 ### Container hosting
 
-The root Dockerfile builds React and starts FastAPI on the hosting provider's `PORT` (default 10000). The container needs no Groq key for checked sample answers. For the retained Streamlit interface, override the container command with `streamlit run app.py --server.address=0.0.0.0 --server.port=10000`.
+The root Dockerfile builds React and starts FastAPI on the hosting provider's `PORT` (default 10000). The container needs no Groq key for checked sample answers.
 
 ### Test
 
@@ -70,14 +70,15 @@ npm --prefix frontend run build
 
 With the Python environment activated, run `cd frontend && npx playwright install chromium && npm test` after building. Playwright starts FastAPI on port 18765 with live generation disabled. The suite exercises the real PDF and unavailable-service responses and simulates a successful live response.
 
-The original Streamlit interface remains available with `streamlit run app.py`. The evaluation below retains the original 30 cases and adds 16 out-of-scope questions. Retrieval and live answer metrics use separate rubrics.
+The evaluation below retains the original 30 cases and adds 16 out-of-scope questions. Retrieval and live answer metrics use separate rubrics.
 
 ## How a question is answered
 
 1. `src/pdf_loader.py` extracts text in PDF reading order and records each page's one-based position in the file. The tighter line tolerance keeps offset headings from merging with nearby bullets. The parser is designed for the bundled edition.
 2. `src/chunking.py` builds overlapping fixed windows or groups text by law, section and subheading. Structure-aware chunks carry governing headings and list lead-ins across splits. Both strategies keep the text from each physical PDF page and derive stable source IDs from the passage content and provenance.
 3. `src/embeddings.py` builds normalized FAISS vectors and checks that the index and its citation metadata match when loading. `src/retriever.py` ranks passages by cosine similarity. The evaluation also supports reciprocal rank fusion of FAISS and a TF-IDF unigram/bigram ranking.
-4. `src/generator.py` asks the selected model to return claims with retrieved IDs and short verbatim supporting excerpts. Code checks the response structure, IDs and excerpts before resolving the citations to physical PDF pages. Each claim lists only the pages touched by its quotes. The sources drawer groups those pages across claims. Quotes matching different page ranges are rejected as ambiguous. When evidence is insufficient or validation fails, the app says “I couldn't verify this in the rulebook.” Printed page numbers are omitted. Live generation checks that each numeric value appears in the quotes for that claim. A second call to the same model reviews all claims against their individual quotes in one batch. Any negative verdict withholds the full answer. An unavailable or malformed review produces a service error. This adds inference time and uses additional quota on hosted models. The reviewer can still make mistakes or reject a valid paraphrase. Historical live scores below predate this check. Examples require no model calls.
+4. `src/answering.py` runs live questions for both FastAPI and the evaluation CLI. It checks the edition, searches afresh using the question and any previous questions, and selects passages once. Both callers use the same edition-specific prompt and the same selected context. The web stream reports progress and checks for cancellation before generation and claim review.
+5. `src/generator.py` asks the selected model to return claims with retrieved IDs and short verbatim supporting excerpts. Code checks the response structure, IDs and excerpts before resolving the citations to physical PDF pages. Each claim lists only the pages touched by its quotes. The sources drawer groups those pages across claims. Quotes matching different page ranges are rejected as ambiguous. When evidence is insufficient or validation fails, the app says “I couldn't verify this in the rulebook.” Printed page numbers are omitted. Live generation checks that each numeric value appears in the quotes for that claim. A second call to the same model reviews all claims against their individual quotes in one batch. Any negative verdict withholds the full answer. An unavailable or malformed review produces a service error. This adds inference time and uses additional quota on hosted models. The reviewer can still make mistakes or reject a valid paraphrase. Historical live scores below predate this check. Examples require no model calls.
 
 ## Setup and index rebuild
 
@@ -93,9 +94,17 @@ python -m unittest discover -s tests -v
 
 The builder uses `data/laws_of_the_game.pdf` and writes both FAISS indexes under `data/index/`. Rebuild if the app reports old or mismatched citation metadata. If native embedding threads crash on macOS, set `OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 TOKENIZERS_PARALLELISM=false` in the shell before building, evaluating or starting the app.
 
-For live answers, configure a provider as above and run `streamlit run app.py`. Set `GROQ_MODEL` in `.env` if your Groq account needs a different chat model that supports JSON mode.
+For live answers, configure a provider as above and build the frontend and run `python -m uvicorn api:app --port 8000`. Set `GROQ_MODEL` in `.env` if your Groq account needs a different chat model that supports JSON mode.
 
 ## Evaluation
+
+The bundled fixtures use IFAB 2024/25. Live evaluation records the ranked and selected passage IDs, search and context time, and the reason for any refusal. These diagnostics stay out of web responses. Refusal reasons distinguish an unavailable or mismatched edition, empty context, model refusal and rejected claims.
+
+A question refused before search has `retrieval_skipped: true` and a null search time. It still counts toward the applicable answer, citation or refusal score. Retrieval and context metrics omit skipped searches. The first actual search in each run is the cold request. Retrieval-only runs search every fixture question, including questions about other editions.
+
+To compare chunking strategies locally, run `python test_questions.py --index-dir data/index/fixed` and `python test_questions.py --index-dir data/index/semantic` with the same retrieval options.
+
+Live checkpoints include `answering_version`. Start a fresh output file when the answering process changes. Older completed reports remain readable with `--score-report`, but cannot be resumed under a different or missing version. Historical results below used the earlier answering process.
 
 See the [BM25 and held-out comparison](eval/benchmark.md) for the four retrieval methods, context coverage and latency measurements.
 

@@ -1,9 +1,9 @@
 import json
 import logging
 import re
-from dataclasses import dataclass
-
+from collections.abc import Sequence
 from contextlib import nullcontext
+from dataclasses import dataclass
 from functools import partial
 
 from groq import GroqError
@@ -24,6 +24,7 @@ class Answer:
     status: str
     text: str
     sources: tuple[dict, ...] = ()
+    refusal_reason: str | None = None
 
 
 def quoted_pages(source, excerpt):
@@ -56,7 +57,7 @@ def parse_answer(content: str, passages: list[dict]) -> Answer:
     try:
         data = json.loads(content)
         if data == {"status": "unsupported", "claims": []}:
-            return Answer("unsupported", UNVERIFIED)
+            return Answer("unsupported", UNVERIFIED, refusal_reason="model")
         if not isinstance(data, dict) or set(data) != {"status", "claims"}:
             raise ValueError
         claims = data["claims"]
@@ -117,12 +118,12 @@ def select_context(passages):
     return selected
 
 
-def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, before_request=None,
+def generate_answer(query: str, selected_passages: Sequence[dict], *, client=None, before_request=None,
                     cancelled=None) -> Answer:
-    retrieved_chunks = select_context(retrieved_chunks)
-    if not retrieved_chunks:
-        return Answer("unsupported", UNVERIFIED)
-    context = [prompt_passage(chunk) for chunk in retrieved_chunks]
+    """Generate from passages already selected within the context budget."""
+    if not selected_passages:
+        return Answer("unsupported", UNVERIFIED, refusal_reason="empty_context")
+    context = [prompt_passage(chunk) for chunk in selected_passages]
     prompt = (
         'Return JSON with "status" and "claims". Use only the supplied rulebook passages. '
         'For each factual claim emit {"text": "...", "citations": [{"id": "...", "quote": "..."}]}. '
@@ -142,13 +143,13 @@ def generate_answer(query: str, retrieved_chunks: list[dict], *, client=None, be
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": json.dumps({"question": query, "passages": context}, ensure_ascii=False)},
             ])
-            answer = parse_answer(content, retrieved_chunks)
+            answer = parse_answer(content, selected_passages)
             if answer.status != "answered":
                 return answer
             if cancelled is not None and cancelled():
                 return Answer("cancelled", "")
             if not supported(json.loads(content)["claims"], complete):
-                return Answer("unsupported", UNVERIFIED)
+                return Answer("unsupported", UNVERIFIED, refusal_reason="claim_rejected")
             return answer
     except InferenceError as error:
         return Answer("api_error", str(error))

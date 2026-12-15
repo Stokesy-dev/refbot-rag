@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import faiss
 import numpy as np
@@ -40,8 +40,9 @@ class EvaluationTests(unittest.TestCase):
             Answer("parse_error", UNVERIFIED),
             Answer("api_error", "Service error"),
         ])
-        rows = evaluate(cases, lambda query: [first, second] if query == "0" else [first, wrong_page],
-                        live=True, answerer=answerer)
+        with patch("src.answering.configuration_error", return_value=None), \
+                patch("src.answering.generate_answer", answerer):
+            rows = evaluate(cases, lambda query: [first, second] if query == "0" else [first, wrong_page], live=True)
         pending = summarize(rows)
         self.assertIsNone(pending["answer_correctness"])
         self.assertEqual(pending["retrieval_hit_at_5"], {"correct": 3, "total": 3})

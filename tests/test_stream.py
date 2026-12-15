@@ -11,11 +11,11 @@ from src.generator import Answer
 class StreamTests(unittest.TestCase):
     def test_stream_has_progress_before_the_final_cited_answer(self):
         with (
-            patch.object(api, "configuration_error", return_value=None),
+            patch("src.answering.configuration_error", return_value=None),
             patch.object(api.config, "RERANK_ENABLED", False),
             patch.object(api, "embedder"),
             patch.object(api, "retrieve", return_value=[]),
-            patch.object(api, "generate_answer", return_value=Answer("answered", "Final ruling")),
+            patch("src.answering.generate_answer", return_value=Answer("answered", "Final ruling")),
         ):
             client = TestClient(api.app)
             payload = {"question": "How long is half-time?"}
@@ -36,11 +36,11 @@ class StreamTests(unittest.TestCase):
 
     def test_invalid_citation_never_reaches_the_stream(self):
         with (
-            patch.object(api, "configuration_error", return_value=None),
+            patch("src.answering.configuration_error", return_value=None),
             patch.object(api.config, "RERANK_ENABLED", False),
             patch.object(api, "embedder"),
             patch.object(api, "retrieve", return_value=[]),
-            patch.object(api, "generate_answer", return_value=Answer("parse_error", "unverified draft")),
+            patch("src.answering.generate_answer", return_value=Answer("parse_error", "unverified draft")),
         ):
             response = TestClient(api.app).post("/api/ask/stream", json={"question": "How long is half-time?"})
             self.assertNotIn("unverified draft", response.text)
@@ -88,7 +88,7 @@ class StreamTests(unittest.TestCase):
                         sent.append(message)
 
                     with (
-                        patch.object(api, "configuration_error", return_value=None),
+                        patch("src.answering.configuration_error", return_value=None),
                         patch.object(api.config, "RERANK_ENABLED", False),
                         patch.object(api, "embedder"),
                         patch.object(api, "retrieve", return_value=[passage]),

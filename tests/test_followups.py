@@ -11,13 +11,14 @@ class FollowUpTests(unittest.TestCase):
     http = TestClient(api.app)
 
     def test_only_questions_inform_new_search(self):
+        old, new = [dict(id=key, text=key, law="1", section="A") for key in ("old", "new")]
         with (
             patch.object(api.config, 'GROQ_API_KEY', 'test'),
             patch.object(api.config, 'RERANK_ENABLED', False),
             patch.object(api, 'rulebook_index', return_value=(None, [])),
             patch.object(api, 'embedder'),
-            patch.object(api, 'retrieve', side_effect=[['old'], ['new']]) as search,
-            patch.object(api, 'generate_answer', return_value=Answer('answered', 'prior guess')) as generate,
+            patch.object(api, 'retrieve', side_effect=[[old], [new]]) as search,
+            patch("src.answering.generate_answer", return_value=Answer('answered', 'prior guess')) as generate,
         ):
             first = 'Can a goalkeeper pick up a backpass?'
             self.http.post('/api/ask', json={'question': first})
@@ -28,7 +29,7 @@ class FollowUpTests(unittest.TestCase):
             self.assertIn('throw-in', search.call_args.args[0])
             prompt, evidence = generate.call_args.args
             self.assertNotIn('prior guess', prompt)
-            self.assertEqual(evidence, ['new'])
+            self.assertEqual(evidence, (new,))
 
     def test_invalid_history_and_other_editions_skip_search(self):
         with patch.object(api, 'retrieve') as search:

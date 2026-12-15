@@ -7,7 +7,6 @@ import statistics
 import json
 import time
 from collections import Counter
-from functools import partial
 from pathlib import Path
 
 from src import config
@@ -18,7 +17,7 @@ from src.config import (
     RERANK_CANDIDATES, RERANK_MODEL, RERANK_REVISION, SEMANTIC_INDEX_DIR, TOP_K,
 )
 from src.embeddings import get_embedding_model, load_index
-from src.generator import generate_answer, select_context
+from src.answering import ANSWERING_VERSION, answer_question, search_context
 from src.retriever import BM25Ranker, KeywordRanker, get_reranker, retrieve
 
 
@@ -71,24 +70,24 @@ def request_pacer(interval):
     return before_request
 
 
-def evaluate(cases, search, *, live=False, answerer=None, request_interval=0, on_result=None):
-    if live and answerer is None and request_interval:
-        answerer = partial(generate_answer, before_request=request_pacer(request_interval))
-    return _evaluate(cases, search, live, answerer or generate_answer, on_result)
-
-
-def _evaluate(cases, search, live, answerer, on_result):
+def evaluate(cases, search, *, live=False, request_interval=0, on_result=None):
+    pace = request_pacer(request_interval) if live and request_interval else None
     rows = []
+    first_search = True
     for case in cases:
-        started = time.perf_counter()
-        hits = search(case["question"])
-        context = select_context(hits)
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        matches = evidence_matches(case, hits)
-        selected = evidence_matches(case, context)
+        if live:
+            result = answer_question(case["question"], search=search, history=case.get("history", ()),
+                                     before_request=pace)
+            diagnostics = result.diagnostics
+        else:
+            diagnostics = search_context(case["question"], search)
+        hits, context = diagnostics.hits, diagnostics.context
+        searched = diagnostics.search_context_ms is not None
+        matches = evidence_matches(case, hits) if searched else {}
+        selected = evidence_matches(case, context) if searched else {}
         row = {
             **case,
-            "search_context_ms": elapsed_ms,
+            "search_context_ms": diagnostics.search_context_ms,
             "context_complete": all(selected.values()) if selected else None,
             "hit_at_5": any(matches.values()) if matches else None,
             "all_evidence_at_5": all(matches.values()) if matches else None,
@@ -96,19 +95,21 @@ def _evaluate(cases, search, live, answerer, on_result):
             "context_ids": [hit["id"] for hit in context],
         }
         if live:
-            answer = answerer(case["question"], context)
+            answer = result.answer
             cited_matches = evidence_matches(case, answer.sources)
             relevant_ids = set().union(*cited_matches.values())
             cited_ids = {source["id"] for source in answer.sources}
             row.update(
                 status=answer.status, answer=answer.text, answer_correct=None,
+                refusal_reason=answer.refusal_reason, retrieval_skipped=not searched,
                 citations=list(answer.sources),
                 citation_correct=(answer.status == "answered" and
                                   all(cited_matches.values()) and cited_ids == relevant_ids)
-                if matches else None,
+                if case["evidence"] else None,
             )
-        if not rows:
+        if first_search and searched:
             row["first_request"] = True
+            first_search = False
         rows.append(row)
         if on_result is not None:
             on_result(row)
@@ -123,11 +124,16 @@ def summarize(rows):
     def rate(name, rows, key, expected=True):
         result[name] = {"correct": sum(row[key] == expected for row in rows), "total": len(rows)}
 
-    rate(f"retrieval_hit_at_{TOP_K}", covered, "hit_at_5")
-    rate(f"all_evidence_at_{TOP_K}", covered, "all_evidence_at_5")
+    searched = [row for row in rows if not row.get("retrieval_skipped")]
+    eligible = [row for row in searched if row["evidence"]]
+    if any("retrieval_skipped" in row for row in rows):
+        result["retrieval_skipped"] = len(rows) - len(searched)
+        result["refusal_reasons"] = dict(Counter(row["refusal_reason"] for row in rows if row.get("refusal_reason")))
+    rate(f"retrieval_hit_at_{TOP_K}", eligible, "hit_at_5")
+    rate(f"all_evidence_at_{TOP_K}", eligible, "all_evidence_at_5")
     if all("context_complete" in row for row in rows):
-        rate("context_complete", covered, "context_complete")
-        warm = sorted(row["search_context_ms"] for row in rows if not row.get("first_request"))
+        rate("context_complete", eligible, "context_complete")
+        warm = sorted(row["search_context_ms"] for row in searched if not row.get("first_request"))
         if warm:
             result["warm_ms"] = {"n": len(warm), "p50": statistics.median(warm),
                                  "p95": warm[math.ceil(0.95 * len(warm)) - 1]}
@@ -164,6 +170,7 @@ def report_identity(index_dir, retrieval, live, fixture=QUESTIONS_PATH):
         "retrieval": retrieval,
     }
     if live:
+        identity["answering_version"] = ANSWERING_VERSION
         identity["provider"] = config.PROVIDER
         identity["verification"] = "claim-quotes-v1"
     if retrieval in ("rerank", "bm25-rerank"):
@@ -227,7 +234,7 @@ def main():
     if args.resume:
         report = json.loads(args.output.read_text(encoding="utf-8"))
         if any(report.get(key) != value for key, value in identity.items()):
-            parser.error("The report must match the fixture, model, index and retrieval mode.")
+            parser.error("The report must match the fixture, provider, model, index, retrieval mode and answering version.")
         rows = {row["id"]: row for row in report["results"]}
         api_error_attempts = report["api_error_attempts"]
 
